@@ -1,7 +1,6 @@
-# Scratch Lab (rama `diseno/lab`)
+# Diseño «Nothing refinado» (desde la 0.83)
 
-Prueba de diseño, aparte de la app de siempre. Se instala como **Scratch Lab** (paquete `dev.scratchwheel.lab`), así conviven las dos en el móvil.
-En Android Studio: *Build Variants* → **labDebug**. Usa el mismo código que el sabor personal (japonés, Glyph, Spotify…).
+Se probó como app aparte («Scratch Lab», rama `diseno/lab`) y desde la 0.83 es el diseño de Scratch. Complementa a [ESTILO.md](ESTILO.md): los puntos, la rueda, el acento y el cristal siguen igual; cambian el texto, la navegación y las tarjetas.
 
 ## De dónde salen las ideas
 Skills de diseño revisadas el 1-12-2026:

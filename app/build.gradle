@@ -10,8 +10,8 @@ android {
         applicationId 'dev.scratchwheel'
         minSdk 24
         targetSdk 36
-        versionCode 82
-        versionName '0.82'
+        versionCode 83
+        versionName '0.83'
         manifestPlaceholders = [appLabel: 'Scratch']
     }
 
@@ -27,21 +27,6 @@ android {
         personal {
             dimension 'dist'
             versionNameSuffix '-personal'
-        }
-        // Rama diseno/lab: «Scratch Lab», la versión personal con el diseño de prueba, instalada aparte
-        // (otro paquete), así no toca tu Scratch.
-        lab {
-            dimension 'dist'
-            applicationId 'dev.scratchwheel.lab'
-            versionNameSuffix '-lab'
-            manifestPlaceholders = [appLabel: 'Scratch Lab']
-        }
-    }
-    sourceSets {
-        // el sabor lab usa el código y el manifiesto del personal
-        lab {
-            java.srcDirs = ['src/personal/java']
-            manifest.srcFile 'src/personal/AndroidManifest.xml'
         }
     }
 
@@ -86,5 +71,4 @@ android {
 dependencies {
     // Glyph Developer Kit de Nothing (Glyph Bar del Phone (4a)): solo en el sabor personal, experimental.
     personalImplementation files('libs/glyph-matrix-sdk-2.0.aar')
-    labImplementation files('libs/glyph-matrix-sdk-2.0.aar')
 }

@@ -1,12 +1,10 @@
-# Scratch Beta
-
-> Rama `diseno/lab`: versión de prueba con el diseño nuevo, que se instala aparte como **Scratch Lab** (variante `labDebug`). Detalles en [docs/DISENO-LAB.md](docs/DISENO-LAB.md).
+# Scratch
 
 Reproductor de música **local** para Android (MP3, WAV y los formatos que decodifica el sistema) con una **rueda tipo jog wheel** inspirada en el TP-7 de Teenage Engineering y una interfaz estilo **Nothing OS / Lucent**: matriz de puntos, cristal y un único acento naranja (`#FB471F`).
 
 Sin cuentas, sin streaming, sin anuncios. Tu música, tu carpeta, tu rueda.
 
-> **Versión actual: 0.82 (beta).** La lógica del motor de audio se prueba con tests sin Android (`tools/Check.java`); la interfaz se ha ido probando en un Nothing Phone (4a).
+> **Versión actual: 0.83 (beta).** La lógica del motor de audio se prueba con tests sin Android (`tools/Check.java`); la interfaz se ha ido probando en un Nothing Phone (4a).
 
 ## Lo esencial
 

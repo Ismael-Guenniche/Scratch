@@ -1,5 +1,7 @@
 # Estilo gráfico de Scratch
 
+> Desde la 0.83 manda también [DISENO.md](DISENO.md): textos en frase normal (`Lucent.soft`), títulos grandes (`th.pageTitle`), navegación abajo, menos tarjetas y bordes concéntricos (`Lucent.R_CARD`). Lo de abajo sigue valiendo para puntos, rueda, acento y cristal.
+
 Base: la guía **Lucent / Nothing OS 5.0** y las apps hermanas *DotWords* y *Dot Calendar*. Todo el aspecto está en `Lucent.java` (tokens) y en las vistas `Dot*`.
 
 ## Principios
