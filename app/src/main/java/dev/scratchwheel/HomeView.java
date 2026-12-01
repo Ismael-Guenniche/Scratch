@@ -78,26 +78,46 @@ final class HomeView extends ScrollView {
         key = nk;
         col.removeAllViews();
 
-        int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        LinearLayout topRow = new LinearLayout(getContext());
-        topRow.setGravity(Gravity.BOTTOM);
-        topRow.setPadding(dp(4), dp(6), dp(4), 0);
-        TextView hi = text(h < 6 ? Tr.t("Buenas noches") : h < 13 ? Tr.t("Buenos días") : h < 21 ? Tr.t("Buenas tardes") : Tr.t("Buenas noches"),
-                16, th.ink2, th.regular);
-        topRow.addView(hi, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("EEEE, d MMM", Tr.locale());
-        TextView date = text(df.format(new java.util.Date()), 14, th.ink2, th.regular);
-        date.setGravity(Gravity.END);
-        topRow.addView(date);
-        col.addView(topRow);
+        // Lab: arriba solo un dato útil (minutos escuchados en 30 días, toca para ver tus estadísticas) y los
+        // accesos en una fila que se desliza, sin saludo, fecha ni total de canciones
+        long since = System.currentTimeMillis() - 30L * 86400000L;
+        long secs = 0;
+        for (Stats.Entry e : PlayLog.all()) {
+            if (e.ts >= since) {
+                secs += e.secs;
+            }
+        }
+        LinearLayout stat = new LinearLayout(getContext());
+        stat.setOrientation(LinearLayout.VERTICAL);
+        stat.setPadding(dp(4), dp(6), dp(4), dp(4));
+        DotTextView mins = new DotTextView(getContext(), 5f, th);
+        mins.setText(String.valueOf(secs / 60));
+        stat.addView(mins);
+        TextView ml = text(Tr.t("minutos escuchados en 30 días  ›"), 14, th.ink2, th.regular);
+        ml.setPadding(0, dp(6), 0, 0);
+        stat.addView(ml);
+        stat.setOnClickListener(open("STATS"));
+        col.addView(stat);
 
-        DotTextView big = new DotTextView(getContext(), 5f, th);
-        big.setText(String.valueOf(p.tracks.size()));
-        big.setPadding(dp(4), dp(10), 0, 0);
-        col.addView(big);
-        TextView lib = text(Tr.t("canciones en tu biblioteca"), 14, th.ink2, th.regular);
-        lib.setPadding(dp(4), dp(6), 0, dp(14));
-        col.addView(lib);
+        HorizontalScrollView qs = new HorizontalScrollView(getContext());
+        qs.setHorizontalScrollBarEnabled(false);
+        qs.setOverScrollMode(OVER_SCROLL_NEVER);
+        LinearLayout qrow = new LinearLayout(getContext());
+        qrow.setOrientation(LinearLayout.HORIZONTAL);
+        qrow.setPadding(0, dp(16), 0, dp(4));
+        String[][] quick = {
+            {Tr.t("Artistas"), "ARTISTS", "ARTIST"}, {Tr.t("Álbumes"), "ALBUMS", "COVER"},
+            {Tr.t("Singles"), "SINGLES", "DISC"}, {Tr.t("Top"), "TOP", "PITCH"},
+            {Tr.t("Recientes"), "RECENT", "QUEUE"}, {Tr.t("Carpetas"), "FOLDERS", "FOLDER"},
+            {Tr.t("Para ti"), "SMART", "HEART"}, {Tr.t("Aleatorio"), "SHUFFLE", "SHUFFLE"}};
+        for (String[] q : quick) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(48));
+            lp.rightMargin = dp(8);
+            qrow.addView(quickPill(icon(q[2]), q[0], open(q[1])), lp);
+        }
+        qs.addView(qrow);
+        col.addView(qs);
 
         if (p.index() >= 0 && p.index() < p.tracks.size()) {
             Player.Track now = p.tracks.get(p.index());
@@ -138,31 +158,12 @@ final class HomeView extends ScrollView {
                 body.addView(ar);
             }
             hero.setOnClickListener(open("NOW"));
-            col.addView(hero, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            hlp.topMargin = dp(16);
+            col.addView(hero, hlp);
         }
 
-        // Lab: accesos en una sola superficie, 4 columnas, icono encima del nombre (en vez de 8 tarjetas iguales)
-        col.addView(section(Tr.t("Tu música")));
-        String[][] quick = {
-            {Tr.t("Artistas"), "ARTISTS", "ARTIST"}, {Tr.t("Álbumes"), "ALBUMS", "COVER"},
-            {Tr.t("Singles"), "SINGLES", "DISC"}, {Tr.t("Top"), "TOP", "PITCH"},
-            {Tr.t("Recientes"), "RECENT", "QUEUE"}, {Tr.t("Carpetas"), "FOLDERS", "FOLDER"},
-            {Tr.t("Para ti"), "SMART", "HEART"}, {Tr.t("Aleatorio"), "SHUFFLE", "SHUFFLE"}};
-        LinearLayout grid = new LinearLayout(getContext());
-        grid.setOrientation(LinearLayout.VERTICAL);
-        grid.setPadding(dp(6), dp(10), dp(6), dp(10));
-        grid.setBackground(th.card(Lucent.R_L));
-        for (int r = 0; r < quick.length; r += 4) {
-            LinearLayout row = new LinearLayout(getContext());
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            for (int c = 0; c < 4; c++) {
-                String[] q = quick[r + c];
-                row.addView(quickItem(icon(q[2]), q[0], open(q[1])), new LinearLayout.LayoutParams(0, dp(80), 1f));
-            }
-            grid.addView(row);
-        }
-        col.addView(grid);
 
         col.addView(section(Tr.t("Escuchado hace poco")));
         if (rec.isEmpty()) {
@@ -383,6 +384,29 @@ final class HomeView extends ScrollView {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(140), LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = dp(8);
         c.setLayoutParams(lp);
+        return c;
+    }
+
+    /** Acceso en forma de píldora: icono de puntos y nombre, para la fila que se desliza bajo el dato de arriba. */
+    private View quickPill(String[] pattern, String title, View.OnClickListener click) {
+        LinearLayout c = new LinearLayout(getContext());
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setPadding(dp(14), 0, dp(18), 0);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setCornerRadius(dp(24));
+        g.setColor(th.glass);
+        g.setStroke(dp(1), th.glassLine);
+        c.setBackground(g);
+        DotIconView ic = new DotIconView(getContext(), th);
+        ic.set(pattern, th.accent);
+        ic.setClickable(false);
+        c.addView(ic, new LinearLayout.LayoutParams(dp(20), dp(20)));
+        TextView t = text(title, 14, th.ink, th.medium);
+        t.setSingleLine(true);
+        t.setPadding(dp(8), 0, 0, 0);
+        c.addView(t);
+        c.setOnClickListener(click);
         return c;
     }
 

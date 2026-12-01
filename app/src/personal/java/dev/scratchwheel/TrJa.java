@@ -324,6 +324,7 @@ final class TrJa {
         M.put("LIST ORDER", "りすとのじゅんばん");
         M.put("LOCKED WHEEL", "ほいーるろっく");
         M.put("LYRICS", "かし");
+        M.put("minutes listened in 30 days  ›", "30にちできいたふん  ›");
         M.put("+ New playlist", "+ あたらしいりすと");
         M.put("Unknown artist", "ふめいのあーてぃすと");
         M.put("Library", "らいぶらりー");

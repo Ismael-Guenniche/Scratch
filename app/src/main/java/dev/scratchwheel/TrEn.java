@@ -66,6 +66,7 @@ final class TrEn {
         M.put("(sin ext)", "(no ext)");
         M.put("IMPORTAR DE SPOTIFY", "IMPORT FROM SPOTIFY");
         M.put("IMPORTAR LISTA", "IMPORT PLAYLIST");
+        M.put("minutos escuchados en 30 días  ›", "minutes listened in 30 days  ›");
         M.put("+ Nueva lista", "+ New playlist");
         M.put("Ajustes", "Settings");
         M.put("Aleatorio", "Shuffle");
