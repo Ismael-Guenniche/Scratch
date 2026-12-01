@@ -171,6 +171,7 @@ public class MainActivity extends Activity {
         Player.I.init(this);
         setContentView(buildUi());
         handleSpotifyIntent(getIntent());
+        handleGoto(getIntent());
         backCallback();
         if (Lucent.prefs(this).getBoolean("pick_pending", false)) {
             Lucent.prefs(this).edit().putBoolean("pick_pending", false).apply();
@@ -197,6 +198,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         handleSpotifyIntent(intent);
+        handleGoto(intent);
     }
 
     // ------------------------------------------------------- sincronizar Spotify
@@ -216,19 +218,24 @@ public class MainActivity extends Activity {
                         } else if (w == 1) {
                             startActivityForResult(new Intent(MainActivity.this, SpotifyWebActivity.class), REQ_WEB);
                         } else {
-                            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                            i.addCategory(Intent.CATEGORY_OPENABLE);
-                            i.setType("*/*");
-                            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                            startActivityForResult(i, REQ_CSV);
+                            pickListFiles();
                         }
                     }
                 }).button(Tr.t("CANCELAR"), Lucent.GLASS, null).show();
     }
 
+    /** Elige uno o varios archivos de lista (CSV o M3U) para emparejarlos con tu biblioteca. */
+    private void pickListFiles() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        startActivityForResult(i, REQ_CSV);
+    }
+
     private void handleSpotifyIntent(Intent in) {
         final Uri d = in == null ? null : in.getData();
-        if (d == null || !"scratchwheel".equals(d.getScheme())) {
+        if (!Flavor.PERSONAL || d == null || !"scratchwheel".equals(d.getScheme())) {
             return;
         }
         in.setData(null);
@@ -1113,7 +1120,21 @@ public class MainActivity extends Activity {
                     }
                 }
             } else {
-                for (int i : open.tracks) {
+                List<Integer> order = open.tracks;
+                artistInfo = null;
+                if (tab == TAB_ARTIST && open.key.length() > 0) {
+                    // página del artista: sus álbumes y después sus singles, con un resumen en la barra de estado
+                    ArrayList<String> al = new ArrayList<String>(p.tracks.size());
+                    ArrayList<String> ti = new ArrayList<String>(p.tracks.size());
+                    for (Player.Track t : p.tracks) {
+                        al.add(t.album);
+                        ti.add(t.display());
+                    }
+                    int[] cn = new int[2];
+                    order = Groups.artistPage(open.tracks, al, ti, cn);
+                    artistInfo = artistSummary(open.tracks, cn);
+                }
+                for (int i : order) {
                     if (matches(i, q)) {
                         shown.add(i);
                     }
@@ -1177,12 +1198,85 @@ public class MainActivity extends Activity {
             status.setText("");
         } else if (groupList()) {
             status.setText(groups.size() + (tab == TAB_ALBUM ? Tr.t(" ÁLBUMES") : Tr.t(" ARTISTAS")));
+        } else if (tab == TAB_ARTIST && artistInfo != null && sq == null) {
+            status.setText(artistInfo);
         } else {
             status.setText(shown.size() + Tr.t(" CANCIONES")
                     + ((tab == TAB_RECENT || tab == TAB_TOP) && shown.isEmpty() ? Tr.t(" · REPRODUCE ALGO") : "")
                     + (tab == TAB_SMART ? " · " + Tr.t(SmartLists.help(smartSel)) : ""));
         }
         adapter.notifyDataSetChanged();
+    }
+
+    /** Resumen de la página del artista abierta (null si no hay ninguna). */
+    private String artistInfo;
+
+    /** «12 CANCIONES · 2 ÁLBUMES · 3 SINGLES · 47 MIN · MÁS ESCUCHADA: …» con lo que haya. */
+    private String artistSummary(List<Integer> tracks, int[] cn) {
+        Player p = Player.I;
+        long ms = 0;
+        long best = 0;
+        String top = null;
+        for (int i : tracks) {
+            Player.Track t = p.tracks.get(i);
+            ms += t.durMs;
+            long c = Meta.count(t.uri.toString());
+            if (c > best) {
+                best = c;
+                top = t.display();
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append(tracks.size()).append(tracks.size() == 1 ? Tr.t(" CANCIÓN") : Tr.t(" CANCIONES"));
+        if (cn[0] > 0) {
+            sb.append(" · ").append(cn[0]).append(cn[0] == 1 ? Tr.t(" ÁLBUM") : Tr.t(" ÁLBUMES"));
+        }
+        if (cn[1] > 0) {
+            sb.append(" · ").append(cn[1]).append(cn[1] == 1 ? Tr.t(" SINGLE") : Tr.t(" SINGLES"));
+        }
+        long min = Math.round(ms / 60000.0);
+        if (min > 0) {
+            sb.append(" · ").append(min >= 60 ? (min / 60) + " H " + (min % 60) + " MIN" : min + " MIN");
+        }
+        if (top != null) {
+            sb.append(Tr.t(" · MÁS ESCUCHADA: ")).append(top.toUpperCase(Locale.ROOT));
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Abre la página del álbum o del artista que piden la pantalla del scratch o Big Picture (GoTo) y deja a la
+     * vista la canción que sonaba.
+     */
+    private void handleGoto(Intent in) {
+        if (in == null || !in.hasExtra(GoTo.EXTRA_KEY)) {
+            return;
+        }
+        String key = in.getStringExtra(GoTo.EXTRA_KEY);
+        boolean album = in.getBooleanExtra(GoTo.EXTRA_ALBUM, false);
+        final String uri = in.getStringExtra(GoTo.EXTRA_URI);
+        in.removeExtra(GoTo.EXTRA_KEY);
+        if (searchOpen) {
+            toggleSearch();
+        }
+        tab = album ? TAB_ALBUM : TAB_ARTIST;
+        groupSel = key;
+        refilter();
+        if (uri == null) {
+            return;
+        }
+        for (int pos = 0; pos < shown.size(); pos++) {
+            if (Player.I.tracks.get(shown.get(pos)).uri.toString().equals(uri)) {
+                final int fp = pos;
+                list.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        list.setSelectionFromTop(fp, dp(80));
+                    }
+                });
+                break;
+            }
+        }
     }
 
     /** Lista de artistas o de álbumes (sin ninguno abierto): cada fila es un grupo, no una canción. */
@@ -1424,7 +1518,10 @@ public class MainActivity extends Activity {
 
     private void showMainMenu(View anchor) {
         DotMenu.show(this, th, anchor,
-                new String[] {Tr.t("ELEGIR CARPETA"), Tr.t("RESCANEAR"), Tr.t("ABRIR ARCHIVO"), Tr.t("IMPORTAR DE SPOTIFY"), Tr.t("FALTANTES"), Tr.t("DIAGNÓSTICO"), Tr.t("ESTADÍSTICAS"), Tr.t("AJUSTES")},
+                // En la versión de Google Play no hay nada de Spotify: solo importar listas desde archivo (CSV o M3U)
+                new String[] {Tr.t("ELEGIR CARPETA"), Tr.t("RESCANEAR"), Tr.t("ABRIR ARCHIVO"),
+                        Flavor.PERSONAL ? Tr.t("IMPORTAR DE SPOTIFY") : Tr.t("IMPORTAR LISTA"),
+                        Tr.t("FALTANTES"), Tr.t("DIAGNÓSTICO"), Tr.t("ESTADÍSTICAS"), Tr.t("AJUSTES")},
                 new DotMenu.Picked() {
                     @Override
                     public void onPick(int id) {
@@ -1440,7 +1537,11 @@ public class MainActivity extends Activity {
                             i.setType("audio/*");
                             startActivityForResult(i, REQ_OPEN);
                         } else if (id == 3) {
-                            chooseImportMethod();
+                            if (Flavor.PERSONAL) {
+                                chooseImportMethod();
+                            } else {
+                                pickListFiles();
+                            }
                         } else if (id == 4) {
                             showMissing(Imports.missing(MainActivity.this, Player.I.tracks));
                         } else if (id == 5) {
@@ -1977,7 +2078,7 @@ public class MainActivity extends Activity {
                     String name = displayName(u);
                     String listName = name.replaceAll("(?i)\\.csv$", "").replace('_', ' ').trim();
                     if (listName.length() == 0) {
-                        listName = "SPOTIFY";
+                        listName = Flavor.PERSONAL ? "SPOTIFY" : Tr.t("LISTA IMPORTADA");
                     }
                     try {
                         java.io.InputStream in = getContentResolver().openInputStream(u);
@@ -1993,7 +2094,7 @@ public class MainActivity extends Activity {
                         java.util.List<SpotifyImport.Row> rows =
                                 SpotifyImport.parseTracks(new String(bo.toByteArray(), "UTF-8"));
                         if (rows.isEmpty()) {
-                            report.append(listName).append(Tr.t(": no parece un CSV de Exportify\n"));
+                            report.append(listName).append((Flavor.PERSONAL ? Tr.t(": no parece un CSV de Exportify\n") : Tr.t(": no parece una lista CSV o M3U\n")));
                             continue;
                         }
                         Imports.save(MainActivity.this, listName, rows);

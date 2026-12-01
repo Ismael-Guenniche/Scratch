@@ -190,13 +190,15 @@ public class LyricsActivity extends Activity {
 
     private void fetchOnline() {
         final Player p = Player.I;
-        if (p.index() < 0 || p.index() >= p.tracks.size()) {
+        // la canción que suena de verdad (antes se miraba por posición y podía ser otra con la cola o el aleatorio)
+        final Player.Track tr = GoTo.current();
+        if (tr == null) {
             return;
         }
-        final Player.Track tr = p.tracks.get(p.index());
-        final Uri uri = p.currentUri();
-        final String title = tr.display();
-        final String artist = tr.artist;
+        final Uri uri = tr.uri;
+        // sin etiquetas: artista y título salen del nombre del archivo («Artista - Título.mp3»)
+        final String title = Groups.titleOf(tr.title, tr.name);
+        final String artist = Groups.artistOf(tr.artist, tr.name);
         final String album = tr.album;
         final int dur = (int) p.engine.getDurationSeconds();
         if (artist.length() == 0) {

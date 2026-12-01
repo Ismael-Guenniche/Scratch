@@ -948,7 +948,8 @@ final class Player {
         if (t == null) {
             return;
         }
-        String artist = Groups.artistOf(t.artist, t.name);
+        // a ListenBrainz va el artista completo de la etiqueta (con sus «feat.»); sin etiqueta, el del archivo
+        String artist = t.artist.trim().length() > 0 ? t.artist.trim() : Groups.artistOf("", t.name);
         String title = t.title.length() > 0 ? t.title : t.name;
         if (t.title.length() == 0 && t.artist.length() == 0) {
             int dash = t.name.indexOf(" - ");

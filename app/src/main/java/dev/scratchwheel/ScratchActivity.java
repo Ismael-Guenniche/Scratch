@@ -30,6 +30,8 @@ public class ScratchActivity extends Activity {
     private JogWheelView wheel;
     private TextView nameView;
     private TextView metaView;
+    /** Artista de la canción que suena: al tocarlo abre su página (GoTo). */
+    private TextView artistView;
     private DotTextView timeView;
     private android.widget.ImageView infoCover;
     private String infoCoverKey = "";
@@ -316,6 +318,25 @@ public class ScratchActivity extends Activity {
         nameView.setEllipsize(TextUtils.TruncateAt.END);
         nameView.setPadding(0, 0, dp(78), 0);
         info.addView(nameView);
+        // tocar el título abre su álbum (o la página del artista si es un single); tocar el artista, su página
+        nameView.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                GoTo.album(ScratchActivity.this);
+            }
+        });
+
+        artistView = text("", 13, th.ink2, th.semi);
+        artistView.setSingleLine(true);
+        artistView.setEllipsize(TextUtils.TruncateAt.END);
+        artistView.setPadding(0, dp(1), dp(78), dp(2));
+        artistView.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                GoTo.artist(ScratchActivity.this);
+            }
+        });
+        info.addView(artistView);
 
         metaView = text("", 11, th.ink2, th.mono);
         metaView.setSingleLine(true);
@@ -379,6 +400,12 @@ public class ScratchActivity extends Activity {
         cvp.topMargin = dp(14);
         cvp.rightMargin = dp(18);
         infoHost.addView(infoCover, cvp);
+        infoCover.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                GoTo.album(ScratchActivity.this);
+            }
+        });
         rightCol.addView(infoHost);
 
         wheel = new JogWheelView(this, th);
@@ -1706,6 +1733,9 @@ public class ScratchActivity extends Activity {
             meta.append(Tr.t("SIN BIBLIOTECA · PULSA BIBLIOTECA"));
         }
         metaView.setText(meta.toString());
+        String an = p.isLoading() ? "" : GoTo.artistName();
+        artistView.setText(an.toUpperCase(Locale.ROOT));
+        artistView.setVisibility(an.length() == 0 ? View.GONE : View.VISIBLE);
         if (infoCover != null) {
             android.net.Uri cu = p.currentUri();
             String ck = cu == null ? "" : cu.toString();

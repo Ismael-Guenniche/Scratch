@@ -20,14 +20,9 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:screenOrientation="portrait">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="scratchwheel" android:host="spotify" />
-            </intent-filter>
-        </activity>
+            android:screenOrientation="portrait" />
+        <!-- El enlace de vuelta del login de Spotify y SpotifyWebActivity solo están en el sabor personal
+             (app/src/personal/AndroidManifest.xml): la versión de Google Play no tiene nada de Spotify. -->
 
 
         <activity-alias
@@ -167,11 +162,6 @@
 
         <activity
             android:name=".QueueActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" />
-
-        <activity
-            android:name=".SpotifyWebActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
 

@@ -615,6 +615,49 @@ public class SettingsActivity extends Activity {
             c.addView(gnote);
         }
 
+        // LETRAS: descarga en bloque desde lrclib.net
+        c = card(list, Tr.t("LETRAS"));
+        c.addView(muted(Tr.t("Busca en lrclib.net la letra de todas las canciones que no tengan ninguna y la guarda en la app. Si no hay etiquetas, usa el nombre del archivo («Artista - Título»). Solo se envía título, artista, álbum y duración. Con muchas canciones tarda un rato: mejor con wifi.")));
+        lyricsStatus = muted("");
+        c.addView(lyricsStatus);
+        c.addView(actionRow(Tr.t("Letras de toda la biblioteca"),
+                LyricsBulk.running() ? Tr.t("PARAR") : Tr.t("DESCARGAR"), new Runnable() {
+                    @Override
+                    public void run() {
+                        if (LyricsBulk.running()) {
+                            LyricsBulk.stop();
+                            return;
+                        }
+                        if (Player.I.tracks.isEmpty()) {
+                            toastLong(Tr.t("No hay canciones en la biblioteca"));
+                            return;
+                        }
+                        final int nf = LyricsBulk.notFoundCount(SettingsActivity.this);
+                        DotDialog dd = new DotDialog(SettingsActivity.this, th).title(Tr.t("LETRAS"))
+                                .message(Player.I.tracks.size() + Tr.t(" canciones. Se saltan las que ya tienen letra")
+                                        + (nf > 0 ? Tr.t(" y las que no se encontraron la otra vez (") + nf + ")" : "") + ".");
+                        dd.button(Tr.t("CANCELAR"), Lucent.GLASS, null);
+                        if (nf > 0) {
+                            dd.button(Tr.t("REINTENTAR TODAS"), Lucent.GLASS, new Runnable() {
+                                @Override
+                                public void run() {
+                                    LyricsBulk.start(SettingsActivity.this, true);
+                                    redo();
+                                }
+                            });
+                        }
+                        dd.button(Tr.t("DESCARGAR"), Lucent.ACCENT, new Runnable() {
+                            @Override
+                            public void run() {
+                                LyricsBulk.start(SettingsActivity.this, false);
+                                redo();
+                            }
+                        });
+                        dd.show();
+                    }
+                }));
+        lyricsTick();
+
         // SCROBBLING
         c = card(list, Tr.t("SCROBBLING"));
         c.addView(muted(Tr.t("Envía lo que escuchas a ListenBrainz (gratis y abierto; puede importarse en Last.fm). Pega tu token de listenbrainz.org/settings. Solo se envía título, artista, álbum y la hora.")));
@@ -826,7 +869,7 @@ public class SettingsActivity extends Activity {
         refreshIcons();
 
         TextView about = new TextView(this);
-        about.setText("SCRATCH 0.78");
+        about.setText("SCRATCH 0.79");
         about.setTextSize(11);
         about.setTextColor(th.ink2);
         about.setTypeface(th.mono);
@@ -922,6 +965,43 @@ public class SettingsActivity extends Activity {
         t.setTextColor(th.ink);
         t.setTypeface(th.regular);
         return t;
+    }
+
+    private TextView lyricsStatus;
+    private boolean lyricsWasRunning;
+
+    /** Progreso de la descarga de letras; se repite cada segundo mientras dura. */
+    private void lyricsTick() {
+        if (lyricsStatus == null) {
+            return;
+        }
+        boolean run = LyricsBulk.running();
+        if (run || LyricsBulk.total > 0) {
+            lyricsStatus.setText((run ? Tr.t("DESCARGANDO ") + LyricsBulk.done + " / " + LyricsBulk.total : Tr.t("ÚLTIMA DESCARGA"))
+                    + Tr.t(" · NUEVAS: ") + LyricsBulk.found + Tr.t(" · YA TENÍAN: ") + LyricsBulk.had
+                    + Tr.t(" · NO ENCONTRADAS: ") + LyricsBulk.missed
+                    + (LyricsBulk.errors > 0 ? Tr.t(" · SIN CONEXIÓN: ") + LyricsBulk.errors : ""));
+            lyricsStatus.setVisibility(View.VISIBLE);
+        } else {
+            lyricsStatus.setVisibility(View.GONE);
+        }
+        if (lyricsWasRunning && !run) {
+            lyricsWasRunning = false;
+            redo(); // el botón vuelve a «DESCARGAR»
+            return;
+        }
+        lyricsWasRunning = run;
+        if (run) {
+            final TextView mine = lyricsStatus;
+            mine.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (mine == lyricsStatus) {
+                        lyricsTick();
+                    }
+                }
+            }, 1000);
+        }
     }
 
     private TextView muted(String s) {

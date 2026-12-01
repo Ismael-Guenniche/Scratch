@@ -1,5 +1,8 @@
 # Importar listas de Spotify en Scratch
 
+> **Solo en el sabor personal** desde la 0.79. La versión de Google Play no tiene login ni sesión web de Spotify; su menú tiene IMPORTAR LISTA, que lee un CSV o M3U del móvil.
+
+
 1. Entra en https://exportify.app (o exportify.net), inicia sesión con Spotify (solo lectura) y descarga el CSV de cada lista.
 2. Pasa los CSV al móvil.
 3. En Scratch: menú ⋮ → IMPORTAR LISTA (CSV). Puedes elegir varios a la vez.

@@ -55,6 +55,12 @@ Estado interno: `djmode` (modo DJ activo), `slip_on` (botón SLIP).
 
 NORMAL: un error en palabras de 4–6 letras y dos desde 7; POCA: uno, solo desde 7 letras; NO: ninguno. Android Auto ordena siempre por relevancia. Detalles en `SmartSearch.java`.
 
+## Letras
+| Opción | Dónde | Por defecto |
+|---|---|---|
+| Letras de toda la biblioteca | botón DESCARGAR / PARAR | — |
+Busca en lrclib.net (3 peticiones a la vez) la letra de cada canción sin letra guardada ni incrustada y la guarda en `files/lyrics/` (`LyricsBulk.java`). Las que no se encuentran se apuntan en `files/lyrics/no-encontradas.txt` y se saltan la próxima vez salvo REINTENTAR TODAS; los errores de conexión no se apuntan.
+
 ## Scrobbling
 | Opción | Clave | Por defecto |
 |---|---|---|

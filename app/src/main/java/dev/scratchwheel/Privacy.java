@@ -37,7 +37,20 @@ final class Privacy {
     };
 
     static String[][] sections() {
-        return Tr.ES.equals(Tr.lang) ? SECTIONS : SECTIONS_EN;
+        String[][] all = Tr.ES.equals(Tr.lang) ? SECTIONS : SECTIONS_EN;
+        return Flavor.PERSONAL ? all : withoutSpotify(all);
+    }
+
+    /** La versión de Google Play no tiene nada de Spotify: fuera su apartado y sus menciones (igual que docs/privacidad.html). */
+    static String[][] withoutSpotify(String[][] all) {
+        java.util.ArrayList<String[]> out = new java.util.ArrayList<String[]>();
+        for (String[] s : all) {
+            if (s[0].startsWith("SPOTIFY")) {
+                continue;
+            }
+            out.add(new String[] {s[0], s[1].replace("Spotify, ", "")});
+        }
+        return out.toArray(new String[0][]);
     }
 
     static String date() {

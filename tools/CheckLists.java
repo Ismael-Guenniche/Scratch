@@ -613,6 +613,28 @@ public final class CheckLists {
         ok(met != null && met.sub.equals("*") && met.tracks.size() == 2, "álbum con varios artistas");
         ok(b.get(0).name.equals("Destrangis") && b.get(0).sub.equals("estopa"), "álbumes en orden y su artista");
         ok(b.get(b.size() - 1).key.length() == 0 && b.get(b.size() - 1).tracks.size() == 2, "sin álbum al final");
+        // «feat.»: cuenta el primer artista
+        ok(Groups.artistOf("Estopa feat. Rosalía", "x.mp3").equals("Estopa"), "feat.");
+        ok(Groups.artistOf("", "ESTOPA ft. Rosalía - Tu Calorro.mp3").equals("ESTOPA"), "ft. en el nombre del archivo");
+        ok(Groups.artistOf("Estopa (Featuring Rosalía)", "x").equals("Estopa"), "(featuring …)");
+        ok(Groups.artistOf("Daft Punk", "x").equals("Daft Punk") && Groups.artistOf("Simon & Garfunkel", "x").equals("Simon & Garfunkel"),
+                "sin feat. no se toca");
+        ok(Groups.artistKey("Estopa feat. X", "a").equals(Groups.artistKey("ESTOPA", "b")), "misma página de artista");
+        // singles
+        ok(Groups.isSingle("", "Tu Calorro", 5), "sin álbum = single");
+        ok(Groups.isSingle("Tu Calorro", "Tu calorro", 3), "álbum con el nombre de la canción = single");
+        ok(Groups.isSingle("Destrangis", "Tu Calorro", 1), "álbum de una canción = single");
+        ok(!Groups.isSingle("Destrangis", "Tu Calorro", 2), "álbum de verdad");
+        // página del artista: álbumes por nombre y luego los singles
+        java.util.List<String> pal = Arrays.asList("Voces de ultrarumba", "Destrangis", "", "Destrangis", "Solo", "Voces de ultrarumba");
+        java.util.List<String> pti = Arrays.asList("A", "B", "C", "D", "Solo", "F");
+        int[] cn = new int[2];
+        java.util.List<Integer> pg = Groups.artistPage(Arrays.asList(0, 1, 2, 3, 4, 5), pal, pti, cn);
+        ok(pg.equals(Arrays.asList(1, 3, 0, 5, 2, 4)), "orden de la página del artista: " + pg);
+        ok(cn[0] == 2 && cn[1] == 2, "2 álbumes y 2 singles: " + cn[0] + "/" + cn[1]);
+        ok(Groups.titleOf("", "Estopa - Tu Calorro.mp3").equals("Tu Calorro"), "título del nombre del archivo");
+        ok(Groups.titleOf("Como Camarón", "x.mp3").equals("Como Camarón"), "título de la etiqueta");
+        ok(Groups.titleOf("", "Suelta.flac").equals("Suelta"), "sin guion: el nombre sin extensión");
     }
 
     private static void smartListTests() {

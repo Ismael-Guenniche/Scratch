@@ -324,9 +324,10 @@ public class BigPictureActivity extends Activity {
             name.setText(t.toUpperCase(Locale.ROOT));
             if (sub != null) {
                 String a = "";
-                if (p.index() >= 0 && p.index() < p.tracks.size()) {
-                    Player.Track tr = p.tracks.get(p.index());
-                    a = tr.artist + (tr.album.length() > 0 && tr.artist.length() > 0 ? "  \u00b7  " : "") + tr.album;
+                Player.Track tr = GoTo.current();
+                if (tr != null) {
+                    String ar = Groups.artistOf(tr.artist, tr.name);
+                    a = ar + (tr.album.length() > 0 && ar.length() > 0 ? "  \u00b7  " : "") + tr.album;
                 }
                 sub.setText(a);
             }
@@ -361,8 +362,20 @@ public class BigPictureActivity extends Activity {
         part.name.setMaxLines(h >= 2 ? 2 : 1);
         part.name.setEllipsize(TextUtils.TruncateAt.END);
         box.addView(part.name);
+        part.name.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                GoTo.album(BigPictureActivity.this);
+            }
+        });
         if (h >= 2) {
             part.sub = text("", 12, th.ink2, th.mono);
+            part.sub.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    GoTo.artist(BigPictureActivity.this);
+                }
+            });
             part.sub.setSingleLine(true);
             part.sub.setEllipsize(TextUtils.TruncateAt.END);
             part.sub.setPadding(0, dp(2), 0, 0);
@@ -392,6 +405,12 @@ public class BigPictureActivity extends Activity {
     private Part coverPart() {
         final ImageView iv = CoverCache.view(this, 18);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                GoTo.album(BigPictureActivity.this);
+            }
+        });
         Part part = new Part() {
             String key = "";
 

@@ -1,6 +1,8 @@
 # Pendiente (cosas por hacer)
 
-## Pantalla completa: tocar título, portada o artista para ir a su página (pedido el 2026-11-27)
+## Pantalla completa: tocar título, portada o artista para ir a su página — HECHA en la 0.79 (pedido el 2026-11-27)
+Los singles abren la página del artista con la canción a la vista (no hay página de un álbum de una sola canción). La mini-barra sigue abriendo la pantalla del scratch.
+
 En el reproductor a pantalla completa (y lo mismo en Big Picture y la mini-barra si encaja):
 - **Tocar el título de la canción o la portada** → abre la página del **álbum** de esa canción, o la del **single** si es una canción suelta (álbum con una sola pista, sin álbum en las etiquetas o con el mismo nombre que la canción).
 - **Tocar el nombre del artista** → abre la página del **artista**: sus álbumes y singles, sus canciones y los datos que haya (nº de canciones, tiempo total, lo más escuchado según `Stats`).
@@ -12,7 +14,9 @@ En el reproductor a pantalla completa (y lo mismo en Big Picture y la mini-barra
 ## Claude DJ con IA local (idea para el futuro, experimental)
 Pedido el 2026-11-25. Ahora no hay clave de la API, así que la idea es probarlo con una IA local en el PC (RTX 3060), no como función habitual: pedirle listas o que «pinche» hablando, con voz (texto a voz) y una animación, y que se pueda levantar con un comando de PowerShell. El móvil le pasaría la biblioteca (el mismo JSON de LISTAS CON CLAUDE) y recibiría las listas por la red local.
 
-## Letras que no aparecen (pedido el 2026-11-25)
+## Letras que no aparecen (pedido el 2026-11-25) — en la 0.79: descarga en bloque y búsqueda con el nombre del archivo
+Las canciones descargadas no llevan letra incrustada (comprobado en 4 MP3) y casi ninguna tiene etiqueta de artista, así que la búsqueda de una en una fallaba («no tiene artista en sus etiquetas»). Ahora Ajustes → LETRAS las baja todas. Falta probarlo en el móvil con la biblioteca real.
+
 En el móvil no se ven las letras. Ismael pasará varias canciones de su biblioteca para analizarlas: comprobar si llevan letra incrustada (USLT/SYLT en MP3, LYRICS en FLAC/Ogg, ©lyr en M4A) y si `LyricsReader` la lee. Si los archivos no traen letra, buscar una forma de arreglarlo (por ejemplo, bajar las letras en bloque de lrclib.net para toda la biblioteca y guardarlas en la app, o incrustarlas en los archivos desde el PC).
 
 ## Búsqueda inteligente — HECHA en la 0.76

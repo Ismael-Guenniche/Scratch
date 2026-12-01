@@ -31,16 +31,97 @@ final class Groups {
         }
     }
 
-    /** Artista de una canción: la etiqueta o, si no hay, lo que va antes de « - » en el nombre del archivo. */
+    /**
+     * Artista de una canción: la etiqueta o, si no hay, lo que va antes de « - » en el nombre del archivo. Con
+     * «feat.» / «ft.» / «featuring» cuenta solo el primer artista («Estopa feat. Rosalía» → «Estopa»).
+     */
     static String artistOf(String artist, String file) {
         if (artist != null && artist.trim().length() > 0) {
-            return artist.trim();
+            return mainArtist(artist.trim());
         }
         if (file == null) {
             return "";
         }
         int dash = file.indexOf(" - ");
-        return dash > 0 ? file.substring(0, dash).trim() : "";
+        return dash > 0 ? mainArtist(file.substring(0, dash).trim()) : "";
+    }
+
+    private static final java.util.regex.Pattern FEAT = java.util.regex.Pattern.compile(
+            "(?i)\\s*[\\(\\[]?\\s*\\b(feat\\.?|ft\\.?|featuring)\\s.*$");
+
+    /** Quita lo que va desde «feat.», «ft.» o «featuring» (con o sin paréntesis). */
+    static String mainArtist(String a) {
+        String m = FEAT.matcher(a).replaceFirst("").trim();
+        return m.length() > 0 ? m : a;
+    }
+
+    /**
+     * Título para buscar la letra o enviar la escucha: la etiqueta o, si no hay, lo que va después de « - » en el
+     * nombre del archivo, sin la extensión.
+     */
+    static String titleOf(String title, String file) {
+        if (title != null && title.trim().length() > 0) {
+            return title.trim();
+        }
+        if (file == null) {
+            return "";
+        }
+        String f = file.replaceFirst("\\.[A-Za-z0-9]{2,4}$", "");
+        int dash = f.indexOf(" - ");
+        return (dash > 0 ? f.substring(dash + 3) : f).trim();
+    }
+
+    /** Clave de artista (la misma que usa la pestaña ARTISTAS). */
+    static String artistKey(String artist, String file) {
+        return SmartSearch.norm(artistOf(artist, file));
+    }
+
+    /**
+     * ¿Es un single? Sin álbum en las etiquetas, con el mismo nombre que la canción o un álbum con una sola canción
+     * en la biblioteca.
+     */
+    static boolean isSingle(String album, String title, int tracksInAlbum) {
+        String a = SmartSearch.norm(album == null ? "" : album);
+        return a.length() == 0 || tracksInAlbum <= 1 || a.equals(SmartSearch.norm(title == null ? "" : title));
+    }
+
+    /**
+     * Orden de la página de un artista: primero sus álbumes (por nombre, cada uno con sus canciones en el orden de
+     * la biblioteca) y después los singles. {@code albums} y {@code titles} van en paralelo a toda la biblioteca.
+     * Devuelve también, en {@code counts}, [álbumes, singles] si no es null.
+     */
+    static List<Integer> artistPage(List<Integer> tracks, final List<String> albums, List<String> titles, int[] counts) {
+        final Map<String, Integer> per = new java.util.HashMap<String, Integer>();
+        for (int i : tracks) {
+            String k = SmartSearch.norm(albums.get(i) == null ? "" : albums.get(i));
+            Integer c = per.get(k);
+            per.put(k, c == null ? 1 : c + 1);
+        }
+        List<Integer> alb = new ArrayList<Integer>();
+        List<Integer> sing = new ArrayList<Integer>();
+        java.util.Set<String> albumKeys = new java.util.HashSet<String>();
+        for (int i : tracks) {
+            String k = SmartSearch.norm(albums.get(i) == null ? "" : albums.get(i));
+            if (isSingle(albums.get(i), titles.get(i), per.get(k))) {
+                sing.add(i);
+            } else {
+                alb.add(i);
+                albumKeys.add(k);
+            }
+        }
+        // orden estable: por nombre de álbum, y dentro de cada álbum como venían
+        Collections.sort(alb, new Comparator<Integer>() {
+            @Override
+            public int compare(Integer x, Integer y) {
+                return SmartSearch.norm(albums.get(x)).compareTo(SmartSearch.norm(albums.get(y)));
+            }
+        });
+        if (counts != null && counts.length >= 2) {
+            counts[0] = albumKeys.size();
+            counts[1] = sing.size();
+        }
+        alb.addAll(sing);
+        return alb;
     }
 
     /**

@@ -1,5 +1,8 @@
 # Política de privacidad de Scratch
 
+> La versión de Google Play (sabor `play`) no tiene nada de Spotify: en la app se quita el apartado de Spotify (`Privacy.withoutSpotify`) y la web pública es [privacidad.html](privacidad.html) / [privacy.html](privacy.html). Borrar datos: [borrar-datos.html](borrar-datos.html) / [delete-data.html](delete-data.html).
+
+
 Última actualización: 25 de noviembre de 2026. Versión web: https://ismael-guenniche.github.io/Scratch/privacidad.html
 
 ## Qué es scratch

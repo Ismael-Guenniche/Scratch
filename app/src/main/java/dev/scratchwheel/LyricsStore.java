@@ -112,6 +112,11 @@ final class LyricsStore {
         cachedKey = "";
     }
 
+    /** Solo la letra incrustada en el archivo (bloqueante); la usa la descarga en bloque. */
+    static LyricsReader.Result embeddedOnly(Context c, Uri uri) {
+        return embedded(c, uri);
+    }
+
     private static LyricsReader.Result embedded(Context c, Uri uri) {
         ParcelFileDescriptor pfd = null;
         FileInputStream in = null;
