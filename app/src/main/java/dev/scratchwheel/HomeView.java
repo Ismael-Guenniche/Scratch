@@ -195,14 +195,14 @@ final class HomeView extends ScrollView {
         Catalog.Data cat = MusicScreen.load();
         List<Catalog.Entry> arts = new ArrayList<Catalog.Entry>();
         for (Catalog.Entry a : Catalog.sortEntries(cat.artists, Catalog.PLAYS, 0)) {
-            if (a.key.length() > 0 && arts.size() < 12) {
+            if (a.key.length() > 0 && arts.size() < 6) {
                 arts.add(a);
             }
         }
         if (!arts.isEmpty() && arts.get(0).plays == 0) {
             arts.clear();
             for (Catalog.Entry a : Catalog.sortEntries(cat.artists, Catalog.SONGS, 0)) {
-                if (a.key.length() > 0 && arts.size() < 12) {
+                if (a.key.length() > 0 && arts.size() < 6) {
                     arts.add(a);
                 }
             }
@@ -223,7 +223,7 @@ final class HomeView extends ScrollView {
         if (!albs.isEmpty()) {
             col.addView(section(Tr.t("Tus álbumes")));
             LinearLayout row = hrow();
-            for (int i = 0; i < Math.min(12, albs.size()); i++) {
+            for (int i = 0; i < Math.min(6, albs.size()); i++) {
                 final Catalog.Entry b = albs.get(i);
                 final android.net.Uri cu = b.songs.get(0).idx < p.tracks.size() ? p.tracks.get(b.songs.get(0).idx).uri : null;
                 row.addView(coverCard(b.name, MusicScreen.albumLine(b), false, new CoverBind() {
