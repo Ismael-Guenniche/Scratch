@@ -100,6 +100,8 @@ public class MainActivity extends Activity {
     private java.util.HashMap<String, Integer> uriIndex = new java.util.HashMap<String, Integer>();
     private int listVersion = -1;
     private DotIconView searchBtn;
+    /** Abrir una lista concreta al llegar (desde Listas de Claude). */
+    static final String EXTRA_LIST = "open_list";
     private DotTextView logo;
     private TextView pageTitle;
     private TextView beta;
@@ -179,6 +181,7 @@ public class MainActivity extends Activity {
         setContentView(buildUi());
         handleSpotifyIntent(getIntent());
         handleGoto(getIntent());
+        handleIncoming(getIntent());
         backCallback();
         if (Lucent.prefs(this).getBoolean("pick_pending", false)) {
             Lucent.prefs(this).edit().putBoolean("pick_pending", false).apply();
@@ -206,6 +209,7 @@ public class MainActivity extends Activity {
         setIntent(intent);
         handleSpotifyIntent(intent);
         handleGoto(intent);
+        handleIncoming(intent);
     }
 
     // ------------------------------------------------------- sincronizar Spotify
@@ -1087,6 +1091,9 @@ public class MainActivity extends Activity {
         } else if (what.equals("ALBUMS")) {
             MusicScreen.openSongs(this, SongsActivity.TAB_ALBUMS, null);
             return;
+        } else if (what.equals("CLAUDE")) {
+            startActivity(new Intent(this, ClaudeListsActivity.class));
+            return;
         } else if (what.equals("SINGLES")) {
             MusicScreen.openSongs(this, SongsActivity.TAB_SINGLES, null);
             return;
@@ -1430,6 +1437,25 @@ public class MainActivity extends Activity {
                 break;
             }
         }
+    }
+
+    /** Una lista que piden abrir (Listas de Claude) o listas que llegan compartidas desde la app de Claude. */
+    private void handleIncoming(Intent in) {
+        if (in == null) {
+            return;
+        }
+        String l = in.getStringExtra(EXTRA_LIST);
+        if (l != null) {
+            in.removeExtra(EXTRA_LIST);
+            if (searchOpen) {
+                toggleSearch();
+            }
+            tab = TAB_LIST;
+            listSel = l;
+            refilter();
+            return;
+        }
+        ClaudeLists.fromShare(this, th, in);
     }
 
     /** Lista de artistas o de álbumes (sin ninguno abierto): cada fila es un grupo, no una canción. */

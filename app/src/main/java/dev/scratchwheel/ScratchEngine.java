@@ -1084,6 +1084,18 @@ public final class ScratchEngine {
         publish();
     }
 
+    /**
+     * Llega un trozo más largo del principio mientras se sigue decodificando: se cambia sin tocar la posición, y si el
+     * motor estaba esperando al final del trozo anterior, sigue sonando.
+     */
+    public synchronized void growPartial(PcmData part) {
+        if (!partial || part.sampleRate != sampleRate || part.frames <= frames) {
+            return;
+        }
+        attach(part);
+        publish();
+    }
+
     /** La carga completa falló: lo que hay se trata como la pista entera. */
     public synchronized void finishPartial() {
         partial = false;

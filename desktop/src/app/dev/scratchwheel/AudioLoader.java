@@ -25,6 +25,10 @@ final class AudioLoader {
     /** Se llama una vez con el principio de la pista en cuanto está decodificado (arranque rápido). */
     interface Early {
         void onEarly(PcmData part);
+
+        /** Trozos más largos mientras se decodifica (en el PC no se usa: decodifica de una vez). */
+        default void onGrow(PcmData part) {
+        }
     }
 
     private static final int EARLY_SECONDS = 8;

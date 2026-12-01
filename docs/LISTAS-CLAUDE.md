@@ -2,7 +2,12 @@
 
 Claude crea listas a partir de tu biblioteca local («solo Estopa», «canciones pesadas tipo Linkin Park»…) sin que la app se conecte a nada: todo va en archivos.
 
-## Cómo se usa
+## Automático (desde la 0.84)
+1. **Ajustes → LISTAS CON CLAUDE → Enviar**, o **Inicio → Tus listas → Ver más → Pedir listas**. Se abre la app de Claude (`com.anthropic.claude`; si no está, el menú de compartir) con `biblioteca-scratch.json` y un mensaje ya escrito (`ClaudeLists.prompt()`): una lista por cada género grande y 8–12 por género y ambiente, de 25 a 50 canciones.
+2. Cuando Claude devuelva el `playlist.json`, **compártelo a Scratch** (o comparte el texto con el JSON). Las listas se crean solas, quedan marcadas como «de Claude» y salen en el inicio detrás de las tuyas.
+El archivo se comparte con `ShareProvider` (solo lectura, permiso por Intent, solo sabor personal).
+
+## A mano
 1. **Ajustes → LISTAS CON CLAUDE → Exportar la biblioteca.** Guarda `biblioteca-scratch.json`.
 2. Mándale ese archivo a Claude con lo que quieras: «hazme una lista solo con Estopa», «canciones pesadas tipo Linkin Park, unas 40», «para conducir de noche»…
 3. Claude responde con un `playlist.json` (también vale el texto copiado del chat, aunque venga dentro de un bloque ```json).

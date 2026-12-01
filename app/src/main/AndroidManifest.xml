@@ -167,6 +167,11 @@
 
         <!-- Artistas, un artista, un álbum y CANCIONES (álbumes, singles y todas) -->
         <activity
+            android:name=".ClaudeListsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".ArtistsActivity"
             android:exported="false"
             android:screenOrientation="portrait" />

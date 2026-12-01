@@ -24,6 +24,13 @@ final class AudioLoader {
     /** Se llama una vez con el principio de la pista en cuanto está decodificado (arranque rápido). */
     interface Early {
         void onEarly(PcmData part);
+
+        /**
+         * Trozos cada vez más largos mientras se sigue decodificando (16 s, 32 s, 64 s, 128 s): así la canción no se
+         * queda parada en el segundo 8 esperando a que termine toda la decodificación.
+         */
+        default void onGrow(PcmData part) {
+        }
     }
 
     private static final int EARLY_SECONDS = 8;
@@ -132,13 +139,19 @@ final class AudioLoader {
             boolean inDone = false;
             boolean outDone = false;
             boolean earlySent = early == null || expected <= 0;
+            long nextGrow = (long) sr * EARLY_SECONDS * 2;
             while (!outDone) {
                 if (cancel != null && cancel.get()) {
                     throw new IOException("cancelado");
                 }
                 if (!earlySent && b.frames() >= (long) sr * EARLY_SECONDS && expected > b.frames() * 5L / 4) {
                     earlySent = true;
+                    nextGrow = (long) sr * EARLY_SECONDS * 2;
                     early.onEarly(b.snapshot(sr, expected));
+                } else if (earlySent && early != null && expected > 0 && nextGrow <= (long) sr * 128
+                        && b.frames() >= nextGrow && expected > b.frames() * 5L / 4) {
+                    nextGrow = b.frames() * 2;
+                    early.onGrow(b.snapshot(sr, expected));
                 }
                 if (!inDone) {
                     int ii = codec.dequeueInputBuffer(10000);

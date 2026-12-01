@@ -22,7 +22,22 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="scratchwheel" android:host="spotify" />
             </intent-filter>
+            <!-- Listas con Claude: compartir desde la app de Claude el playlist.json (o el texto) a Scratch -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
         </activity>
+
+        <!-- Para mandar biblioteca-scratch.json a la app de Claude (solo lectura, permiso por Intent) -->
+        <provider
+            android:name=".ShareProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <activity
             android:name=".SpotifyWebActivity"

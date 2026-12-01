@@ -10,8 +10,8 @@ android {
         applicationId 'dev.scratchwheel'
         minSdk 24
         targetSdk 36
-        versionCode 83
-        versionName '0.83'
+        versionCode 84
+        versionName '0.84'
         manifestPlaceholders = [appLabel: 'Scratch']
     }
 

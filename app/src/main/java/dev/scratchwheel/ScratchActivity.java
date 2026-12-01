@@ -658,19 +658,14 @@ public class ScratchActivity extends Activity {
                 refreshMode();
             }
         });
-        coverBtn = icon(DotIcons.COVER, th.ink);
-        coverLabel = tag(Tr.t("PORTADA"));
+        // El botón de portada pasa a ser el de la COLA (la portada en la rueda se sigue eligiendo en Ajustes)
+        coverBtn = icon(DotIcons.QUEUE, th.ink);
+        coverLabel = tag(Tr.t("Cola"));
         LinearLayout coverChip = chip(coverBtn, coverLabel);
         coverChip.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                coverOn = !coverOn;
-                Lucent.prefs(ScratchActivity.this).edit().putBoolean("cover", coverOn).apply();
-                wheel.setCoverOn(coverOn);
-                refreshMode();
-                if (coverOn) {
-                    loadCover(true);
-                }
+                startActivity(new android.content.Intent(ScratchActivity.this, QueueActivity.class));
             }
         });
         djMode = Lucent.prefs(this).getBoolean("djmode", false);
@@ -821,8 +816,8 @@ public class ScratchActivity extends Activity {
         applyScrollBar();
         lockBtn.set(locked ? DotIcons.LOCK : DotIcons.DISC, locked ? th.ink : th.accent);
         lockLabel.setText(Lucent.soft(locked ? Tr.t("BLOQUEADA") : "SCRATCH"));
-        coverBtn.set(DotIcons.COVER, coverOn ? th.accent : th.ink);
-        coverLabel.setText(Lucent.soft(coverOn ? Tr.t("PORTADA") : Tr.t("PUNTOS")));
+        coverBtn.set(DotIcons.QUEUE, th.ink);
+        coverLabel.setText(Tr.t("Cola"));
         modeBtn.set(DotIcons.PITCH, djMode ? th.accent : th.ink);
         modeLabel.setText(djMode ? "DJ" : Lucent.soft(Tr.t("ESTÁNDAR")));
         if (djCard != null) {

@@ -534,6 +534,67 @@ final class Player {
     /** Máximo de canciones en la cola; al añadir con la cola llena se descarta la última. */
     static final int QUEUE_MAX = 1000;
     final List<Track> queue = new ArrayList<Track>();
+    /** Canciones que la app ha puesto sola en la cola para que nunca se quede vacía (se rehacen al cambiar el aleatorio). */
+    private final java.util.Set<Track> autoQueued =
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Track, Boolean>());
+    private static final int QUEUE_FILL = 30;
+
+    /**
+     * La cola nunca se queda vacía: si no queda nada, se llena con lo que viene después en la biblioteca (o en el orden
+     * aleatorio), así siempre hay siguientes canciones que precargar.
+     */
+    private void ensureQueue() {
+        int sz = tracks.size();
+        if (sz < 2 || queue.size() >= 5) {
+            return;
+        }
+        for (Track q : queue) {
+            if (autoQueued.contains(q)) {
+                return;
+            }
+        }
+        autoQueued.clear();
+        Uri cur = currentUri;
+        int want = queue.size() + Math.min(QUEUE_FILL, sz - 1);
+        int guard = 0;
+        if (shuffle) {
+            ensureOrder();
+            while (queue.size() < want && guard++ < sz * 3) {
+                orderPos++;
+                if (orderPos >= order.length) {
+                    buildOrder(-1);
+                }
+                Track t = tracks.get(order[orderPos]);
+                if ((cur != null && t.uri.equals(cur)) || queue.contains(t)) {
+                    continue;
+                }
+                queue.add(t);
+                autoQueued.add(t);
+            }
+        } else {
+            int i = index;
+            while (queue.size() < want && guard++ < sz * 2) {
+                i = (i + 1 + sz) % sz;
+                Track t = tracks.get(i);
+                if (i == index || (cur != null && t.uri.equals(cur)) || queue.contains(t)) {
+                    continue;
+                }
+                queue.add(t);
+                autoQueued.add(t);
+            }
+        }
+    }
+
+    /** Quita lo que puso la app sola en la cola (lo que añadiste tú se queda) y vuelve a llenarla. */
+    private void refillAutoQueue() {
+        for (int k = queue.size() - 1; k >= 0; k--) {
+            if (autoQueued.contains(queue.get(k))) {
+                queue.remove(k);
+            }
+        }
+        autoQueued.clear();
+        ensureQueue();
+    }
     private int sleepIdx;
     private long sleepEnd;
     private Runnable sleepTask;
@@ -778,6 +839,7 @@ final class Player {
         index = idx;
         title = t.display();
         currentUri = t.uri;
+        ensureQueue();
         truncated = pcm.truncated;
         startListen(t.uri);
         loadCoverAsync(++loadGen);
@@ -1057,6 +1119,7 @@ final class Player {
         title = name;
         startListen(uri);
         currentUri = uri;
+        ensureQueue();
         changed();
         if (reuse != null) {
             main.post(new Runnable() {
@@ -1082,6 +1145,18 @@ final class Player {
                                 @Override
                                 public void run() {
                                     finishLoad(gen, part, null, name, startSec);
+                                }
+                            });
+                        }
+
+                        @Override
+                        public void onGrow(final PcmData part) {
+                            main.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (gen == loadGen && partialLive) {
+                                        engine.growPartial(part);
+                                    }
                                 }
                             });
                         }
@@ -1404,6 +1479,7 @@ final class Player {
             java.util.Collections.shuffle(rest, rnd);
         }
         queue.clear();
+        autoQueued.clear();
         for (int k = 0; k < rest.size() && k < QUEUE_MAX; k++) {
             int r = rest.get(k);
             if (r >= 0 && r < tracks.size()) {
@@ -1543,6 +1619,8 @@ final class Player {
             buildOrder(i);
         }
         openTrack(i, true, 0);
+        // eliges una canción: lo que la app había puesto sola en la cola se rehace a partir de ella
+        refillAutoQueue();
     }
 
     private void pushHistory() {
@@ -1597,6 +1675,7 @@ final class Player {
         if (on && tracks.size() > 1) {
             ensureOrder();
         }
+        refillAutoQueue();
         prefs.edit().putBoolean("shuffle", on).apply();
         changed();
     }
@@ -2149,12 +2228,21 @@ final class Player {
             queue.remove(queue.size() - 1);
         }
         Track t = tracks.get(libIdx);
+        autoQueued.remove(t);
         if (atFront) {
             queue.add(0, t);
             toast(Tr.t("Suena a continuación"));
         } else {
-            queue.add(t);
-            toast(Tr.t("Añadida a la cola (") + queue.size() + ")");
+            // lo que añades tú va antes de lo que la app puso sola para no dejar la cola vacía
+            int at = queue.size();
+            for (int k = 0; k < queue.size(); k++) {
+                if (autoQueued.contains(queue.get(k))) {
+                    at = k;
+                    break;
+                }
+            }
+            queue.add(at, t);
+            toast(Tr.t("Añadida a la cola (") + (at + 1) + ")");
         }
         changed();
     }
@@ -2168,6 +2256,8 @@ final class Player {
 
     void clearQueue() {
         queue.clear();
+        autoQueued.clear();
+        ensureQueue();
         changed();
     }
 
@@ -2503,6 +2593,7 @@ final class Player {
         order = null;
         history.clear();
         queue.clear();
+        autoQueued.clear();
         libraryLabel = label;
         Library.save(app, label, tracks);
         Meta.apply(tracks);

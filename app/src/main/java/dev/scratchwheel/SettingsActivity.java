@@ -537,6 +537,13 @@ public class SettingsActivity extends Activity {
         if (Flavor.PERSONAL) {
             c = card(list, Tr.t("LISTAS CON CLAUDE"));
             c.addView(muted(Tr.t("Exporta tu biblioteca, mándasela a Claude con lo que quieras («solo Estopa», «canciones pesadas tipo Linkin Park»…) e importa el archivo que te devuelva: la lista se crea sola.")));
+            c.addView(actionRow(Tr.t("Mandar la biblioteca a la app de Claude"), Tr.t("Enviar"), new Runnable() {
+                @Override
+                public void run() {
+                    ClaudeLists.send(SettingsActivity.this);
+                }
+            }));
+            c.addView(muted(Tr.t("Claude te devuelve un playlist.json: compártelo (o el texto) a Scratch desde la app de Claude y las listas se crean solas. También puedes importarlo a mano.")));
             c.addView(actionRow(Tr.t("Exportar la biblioteca"), Tr.t("EXPORTAR"), new Runnable() {
                 @Override
                 public void run() {
@@ -867,7 +874,7 @@ public class SettingsActivity extends Activity {
         refreshIcons();
 
         TextView about = new TextView(this);
-        about.setText("SCRATCH 0.83");
+        about.setText("SCRATCH 0.84");
         about.setTextSize(11);
         about.setTextColor(th.ink2);
         about.setTypeface(th.regular);
@@ -1504,11 +1511,7 @@ public class SettingsActivity extends Activity {
     }
 
     private static java.util.List<PlaylistJson.Song> librarySongs() {
-        java.util.ArrayList<PlaylistJson.Song> l = new java.util.ArrayList<PlaylistJson.Song>();
-        for (Player.Track t : new java.util.ArrayList<Player.Track>(Player.I.tracks)) {
-            l.add(new PlaylistJson.Song(t.title, t.artist, t.album, t.durMs, t.name, t.folder()));
-        }
-        return l;
+        return ClaudeLists.librarySongs();
     }
 
     private void exportLibrary(final android.net.Uri dest) {
@@ -1570,94 +1573,8 @@ public class SettingsActivity extends Activity {
     }
 
     private void importLists(final java.util.List<android.net.Uri> us) {
-        if (us.isEmpty()) {
-            return;
+        if (!us.isEmpty()) {
+            ClaudeLists.importAll(this, th, us, null);
         }
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                final StringBuilder report = new StringBuilder();
-                java.util.List<PlaylistJson.Song> lib = librarySongs();
-                java.util.List<Player.Track> tr = new java.util.ArrayList<Player.Track>(Player.I.tracks);
-                int made = 0;
-                for (android.net.Uri u : us) {
-                    java.util.List<PlaylistJson.Playlist> lists;
-                    try {
-                        lists = PlaylistJson.parse(readText(u));
-                    } catch (IllegalArgumentException e) {
-                        report.append("library".equals(e.getMessage())
-                                ? Tr.t("Ese archivo es la biblioteca exportada, no una lista de Claude.")
-                                : Tr.t("El archivo no es un JSON válido.")).append("\n\n");
-                        continue;
-                    } catch (Exception e) {
-                        report.append(Tr.t("No se pudo leer el archivo.")).append("\n\n");
-                        continue;
-                    }
-                    for (PlaylistJson.Playlist pl : lists) {
-                        PlaylistJson.Match m = PlaylistJson.match(pl, lib);
-                        if (m.found.isEmpty()) {
-                            report.append("«").append(pl.name).append("»: ")
-                                    .append(Tr.t("ninguna canción encontrada")).append("\n\n");
-                            continue;
-                        }
-                        String name = uniqueName(pl.name);
-                        java.util.ArrayList<String> uris = new java.util.ArrayList<String>();
-                        for (int idx : m.found) {
-                            uris.add(tr.get(idx).uri.toString());
-                        }
-                        Playlists.I.create(name);
-                        Playlists.I.add(name, uris);
-                        made++;
-                        report.append("«").append(name).append("»: ").append(m.found.size())
-                                .append(Tr.t(" CANCIONES"));
-                        if (!m.missing.isEmpty()) {
-                            report.append(" · ").append(m.missing.size()).append(Tr.t(" no encontradas"));
-                            for (int k = 0; k < Math.min(5, m.missing.size()); k++) {
-                                report.append("\n– ").append(m.missing.get(k));
-                            }
-                            if (m.missing.size() > 5) {
-                                report.append("\n…");
-                            }
-                        }
-                        report.append("\n\n");
-                    }
-                }
-                final int fm = made;
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (isFinishing()) {
-                            return;
-                        }
-                        new DotDialog(SettingsActivity.this, th)
-                                .title(fm > 0 ? Tr.t("LISTA CREADA") : Tr.t("NO SE CREÓ NINGUNA LISTA"))
-                                .message(report.toString().trim())
-                                .button("OK", Lucent.ACCENT, null).show();
-                    }
-                });
-            }
-        }).start();
-    }
-
-    /** Nombre libre para la lista: si ya existe, «Nombre (2)», «Nombre (3)»… (máx. 40 letras). */
-    private static String uniqueName(String base) {
-        String b = base.replace('\n', ' ').replace('\t', ' ').trim();
-        if (b.length() == 0) {
-            b = "Claude";
-        }
-        if (b.length() > 40) {
-            b = b.substring(0, 40).trim();
-        }
-        if (Playlists.I.find(b) == null) {
-            return b;
-        }
-        for (int n = 2; n < 1000; n++) {
-            String suf = " (" + n + ")";
-            String c = (b.length() + suf.length() > 40 ? b.substring(0, 40 - suf.length()).trim() : b) + suf;
-            if (Playlists.I.find(c) == null) {
-                return c;
-            }
-        }
-        return b;
     }
 }

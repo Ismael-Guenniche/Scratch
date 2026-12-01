@@ -119,76 +119,39 @@ final class HomeView extends ScrollView {
         qs.addView(qrow);
         col.addView(qs);
 
-        if (p.index() >= 0 && p.index() < p.tracks.size()) {
-            Player.Track now = p.tracks.get(p.index());
-            LinearLayout hero = new LinearLayout(getContext());
-            hero.setOrientation(LinearLayout.HORIZONTAL);
-            hero.setGravity(Gravity.CENTER_VERTICAL);
-            hero.setPadding(dp(16), dp(16), dp(18), dp(16));
-            hero.setBackground(th.card(Lucent.R_L));
-            android.widget.ImageView heroCover = CoverCache.view(getContext(), 16);
-            CoverCache.into(getContext(), heroCover, now.uri);
-            hero.addView(heroCover, new LinearLayout.LayoutParams(dp(104), dp(104)));
-            LinearLayout body = new LinearLayout(getContext());
-            body.setOrientation(LinearLayout.VERTICAL);
-            body.setPadding(dp(16), 0, 0, 0);
-            hero.addView(body, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            LinearLayout lab = new LinearLayout(getContext());
-            lab.setGravity(Gravity.CENTER_VERTICAL);
-            View dot = new View(getContext());
-            android.graphics.drawable.GradientDrawable dg = new android.graphics.drawable.GradientDrawable();
-            dg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            dg.setColor(th.accent);
-            dot.setBackground(dg);
-            lab.addView(dot, new LinearLayout.LayoutParams(dp(10), dp(10)));
-            TextView lt = text(Tr.t("Sonando ahora"), 13, th.ink2, th.regular);
-            lt.setPadding(dp(10), 0, 0, 0);
-            lab.addView(lt);
-            body.addView(lab);
-            TextView title = text(now.display(), 20, th.ink, th.medium);
-            title.setMaxLines(2);
-            title.setEllipsize(TextUtils.TruncateAt.END);
-            title.setPadding(0, dp(10), 0, 0);
-            body.addView(title);
-            if (now.artist.length() > 0) {
-                TextView ar = text(now.artist, 15, th.ink2, th.regular);
-                ar.setSingleLine(true);
-                ar.setEllipsize(TextUtils.TruncateAt.END);
-                ar.setPadding(0, dp(4), 0, 0);
-                body.addView(ar);
+        // Tus listas: primero las tuyas y después unas pocas de Claude (sabor personal) con «Ver más»
+        col.addView(section(Tr.t("Tus listas")));
+        LinearLayout lists = hrow();
+        final android.net.Uri favFirst = firstFav(p);
+        lists.addView(coverCard(Tr.t("Favoritas"), favCount(p) + Tr.t(" canciones"), false, new CoverBind() {
+            @Override
+            public void bind(android.widget.ImageView iv) {
+                CoverCache.into(getContext(), iv, favFirst);
             }
-            hero.setOnClickListener(open("NOW"));
-            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            hlp.topMargin = dp(16);
-            col.addView(hero, hlp);
+        }, open("FAVS")));
+        List<String> claude = Flavor.PERSONAL ? ClaudeLists.names(getContext()) : new ArrayList<String>();
+        for (final String name : Playlists.I.names()) {
+            if (claude.contains(name)) {
+                continue;
+            }
+            lists.addView(coverCard(name, Playlists.I.size(name) + Tr.t(" canciones"), false, new CoverBind() {
+                @Override
+                public void bind(android.widget.ImageView iv) {
+                    CoverCache.intoPlaylist(getContext(), iv, name);
+                }
+            }, open("LIST:" + name)));
         }
-
-
-        col.addView(section(Tr.t("Escuchado hace poco")));
-        if (rec.isEmpty()) {
-            TextView none = text(Tr.t("Reproduce algo y aparecerá aquí."), 13, th.ink2, th.regular);
-            none.setPadding(dp(2), 0, 0, 0);
-            col.addView(none);
-        } else {
-            LinearLayout row = hrow();
-            final List<Integer> top = new ArrayList<Integer>(rec.subList(0, Math.min(12, rec.size())));
-            for (int i = 0; i < top.size(); i++) {
-                final int pos = i;
-                final Player.Track t = p.tracks.get(top.get(i));
-                row.addView(coverCard(t.display(), t.artist.length() > 0 ? t.artist : t.folder(),
-                        top.get(i) == p.index(), new CoverBind() {
-                            @Override
-                            public void bind(android.widget.ImageView iv) {
-                                CoverCache.into(getContext(), iv, t.uri);
-                            }
-                        }, new View.OnClickListener() {
-                            @Override
-                            public void onClick(View v) {
-                                host.play(top, pos);
-                            }
-                        }));
+        if (Flavor.PERSONAL) {
+            for (int i = 0; i < Math.min(4, claude.size()); i++) {
+                final String name = claude.get(i);
+                lists.addView(coverCard("✦ " + name, Tr.t("Hecha por Claude"), false, new CoverBind() {
+                    @Override
+                    public void bind(android.widget.ImageView iv) {
+                        CoverCache.intoPlaylist(getContext(), iv, name);
+                    }
+                }, open("LIST:" + name)));
             }
+            lists.addView(moreCard(open("CLAUDE"), claude.isEmpty() ? Tr.t("Pedir a Claude") : Tr.t("Ver más")));
         }
 
         // artistas y álbumes más escuchados (si aún no hay escuchas, los que más canciones tienen)
@@ -236,22 +199,30 @@ final class HomeView extends ScrollView {
             row.addView(moreCard(open("ALBUMS")));
         }
 
-        col.addView(section(Tr.t("Tus listas")));
-        LinearLayout lists = hrow();
-        final android.net.Uri favFirst = firstFav(p);
-        lists.addView(coverCard(Tr.t("Favoritas"), favCount(p) + Tr.t(" canciones"), false, new CoverBind() {
-            @Override
-            public void bind(android.widget.ImageView iv) {
-                CoverCache.into(getContext(), iv, favFirst);
+        col.addView(section(Tr.t("Escuchado hace poco")));
+        if (rec.isEmpty()) {
+            TextView none = text(Tr.t("Reproduce algo y aparecerá aquí."), 13, th.ink2, th.regular);
+            none.setPadding(dp(2), 0, 0, 0);
+            col.addView(none);
+        } else {
+            LinearLayout row = hrow();
+            final List<Integer> top = new ArrayList<Integer>(rec.subList(0, Math.min(12, rec.size())));
+            for (int i = 0; i < top.size(); i++) {
+                final int pos = i;
+                final Player.Track t = p.tracks.get(top.get(i));
+                row.addView(coverCard(t.display(), t.artist.length() > 0 ? t.artist : t.folder(),
+                        top.get(i) == p.index(), new CoverBind() {
+                            @Override
+                            public void bind(android.widget.ImageView iv) {
+                                CoverCache.into(getContext(), iv, t.uri);
+                            }
+                        }, new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                host.play(top, pos);
+                            }
+                        }));
             }
-        }, open("FAVS")));
-        for (final String name : Playlists.I.names()) {
-            lists.addView(coverCard(name, Playlists.I.size(name) + Tr.t(" canciones"), false, new CoverBind() {
-                @Override
-                public void bind(android.widget.ImageView iv) {
-                    CoverCache.intoPlaylist(getContext(), iv, name);
-                }
-            }, open("LIST:" + name)));
         }
 
         col.addView(section(Tr.t("Más")));
@@ -462,6 +433,10 @@ final class HomeView extends ScrollView {
 
     /** «VER TODOS» al final de un carrusel. */
     private View moreCard(View.OnClickListener click) {
+        return moreCard(click, Tr.t("Ver todos"));
+    }
+
+    private View moreCard(View.OnClickListener click, String label) {
         LinearLayout c = new LinearLayout(getContext());
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER);
@@ -469,7 +444,7 @@ final class HomeView extends ScrollView {
         DotIconView ic = new DotIconView(getContext(), th);
         ic.set(DotIcons.QUEUE, th.accent);
         c.addView(ic, new LinearLayout.LayoutParams(dp(36), dp(36)));
-        TextView t = text(Tr.t("Ver todos"), 13, th.ink, th.medium);
+        TextView t = text(label, 13, th.ink, th.medium);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(10), 0, 0);
         c.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
