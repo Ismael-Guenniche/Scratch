@@ -29,15 +29,14 @@ public class ArtistsActivity extends MusicScreen {
         headerBox.setOrientation(LinearLayout.VERTICAL);
         root.addView(headerBox);
         rebuildHeader();
-        root.addView(searchBox(Tr.t("BUSCAR ARTISTA"), new Typed() {
+        root.addView(searchBox(Tr.t("Buscar artista"), new Typed() {
             @Override
             public void on(String q) {
                 query = q;
                 refilter();
             }
         }));
-        count = text("", 10, th.ink2, th.mono);
-        count.setLetterSpacing(0.12f);
+        count = text("", 13, th.ink2, th.regular);
         count.setPadding(dp(2), 0, 0, dp(6));
         root.addView(count);
         ListView list = listView();
@@ -68,7 +67,7 @@ public class ArtistsActivity extends MusicScreen {
                         continue;
                     }
                     final Catalog.Entry a = shown.get(i);
-                    addCell(row, coverCard(artistName(a), artistSub(a), uri(a.songs.get(0)), cell,
+                    addCell(row, coverCard(artistName(a), artistLine(a), uri(a.songs.get(0)), cell,
                             new View.OnClickListener() {
                                 @Override
                                 public void onClick(View v) {
@@ -87,7 +86,7 @@ public class ArtistsActivity extends MusicScreen {
 
     private void rebuildHeader() {
         headerBox.removeAllViews();
-        headerBox.addView(header(Tr.t("ARTISTAS"), sortChip(Catalog.ARTIST_SORTS, sort, new SortPicked() {
+        headerBox.addView(header(Tr.t("Artistas"), sortChip(Catalog.ARTIST_SORTS, sort, new SortPicked() {
             @Override
             public void on(int s) {
                 sort = s;
@@ -106,7 +105,7 @@ public class ArtistsActivity extends MusicScreen {
                 shown.add(a);
             }
         }
-        count.setText(shown.size() + Tr.t(" ARTISTAS"));
+        count.setText(shown.size() + Tr.t(" artistas"));
         adapter.notifyDataSetChanged();
     }
 }

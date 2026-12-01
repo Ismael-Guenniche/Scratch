@@ -113,7 +113,7 @@ public abstract class MusicScreen extends Activity {
         }
         Player.I.setShuffle(shuffle);
         Player.I.playFrom(idxs(songs), shuffle ? new java.util.Random().nextInt(songs.size()) : pos);
-        Toast(Tr.t("REPRODUCIENDO"));
+        Toast(Tr.t("Reproduciendo"));
     }
 
     void Toast(String m) {
@@ -124,14 +124,14 @@ public abstract class MusicScreen extends Activity {
     View playButtons(final List<Catalog.Song> songs) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        TextView play = th.chip(this, "▶  " + Tr.t("REPRODUCIR"), true, 16);
+        TextView play = th.chip(this, "▶  " + Tr.t("Reproducir"), true, 16);
         play.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 play(songs, 0, false);
             }
         });
-        TextView shuf = th.chip(this, Tr.t("ALEATORIO"), false, 16);
+        TextView shuf = th.chip(this, Tr.t("Aleatorio"), false, 16);
         shuf.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -162,10 +162,10 @@ public abstract class MusicScreen extends Activity {
         return t;
     }
 
+    /** Lab: título de sección grande en minúsculas. */
     TextView section(String s) {
-        TextView t = text(s, 10, th.ink2, th.mono);
-        t.setLetterSpacing(0.12f);
-        t.setPadding(dp(2), dp(22), 0, dp(8));
+        TextView t = text(s, 19, th.ink, th.semi);
+        t.setPadding(dp(2), dp(28), 0, dp(10));
         return t;
     }
 
@@ -183,8 +183,10 @@ public abstract class MusicScreen extends Activity {
             }
         });
         header.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        DotTextView t = new DotTextView(this, 3.2f, th);
-        t.setText(title);
+        // Lab: el título de la pantalla en texto grande (los puntos se quedan para el logo y la rueda)
+        TextView t = text(title, 26, th.ink, th.semi);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
         t.setPadding(dp(6), 0, 0, 0);
         header.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         for (View v : right) {
@@ -210,6 +212,8 @@ public abstract class MusicScreen extends Activity {
     /** Chip «ORDEN: …» que abre la lista de órdenes posibles. */
     TextView sortChip(final int[] sorts, final int current, final SortPicked cb) {
         final TextView t = th.chip(this, "⇅ " + Tr.t(Catalog.sortName(current)), false, 14);
+        t.setTypeface(th.medium);
+        t.setLetterSpacing(0f);
         t.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -279,10 +283,10 @@ public abstract class MusicScreen extends Activity {
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setPadding(0, dp(10), 0, 0);
         c.addView(t);
-        TextView s = text(sub, 10, th.ink2, th.mono);
+        TextView s = text(sub, 12, th.ink2, th.regular);
         s.setSingleLine(true);
         s.setEllipsize(TextUtils.TruncateAt.END);
-        s.setPadding(0, dp(4), 0, 0);
+        s.setPadding(0, dp(2), 0, 0);
         c.addView(s);
         c.setOnClickListener(click);
         return c;
@@ -297,8 +301,7 @@ public abstract class MusicScreen extends Activity {
         DotIconView ic = new DotIconView(this, th);
         ic.set(DotIcons.QUEUE, th.accent);
         c.addView(ic, new LinearLayout.LayoutParams(dp(36), dp(36)));
-        TextView t = text(Tr.t("VER TODO"), 11, th.ink, th.mono);
-        t.setLetterSpacing(0.12f);
+        TextView t = text(Tr.t("Ver todo"), 13, th.ink, th.medium);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(10), 0, 0);
         c.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
@@ -323,21 +326,32 @@ public abstract class MusicScreen extends Activity {
                 + (n == 1 ? Tr.t(" CANCIÓN") : Tr.t(" CANCIONES"));
     }
 
+    /** Lab: «8 canciones, 2 álbumes» (minúsculas, sin puntos medios). */
+    static String artistLine(Catalog.Entry a) {
+        int n = a.songs.size();
+        int al = a.albumCount();
+        return n + (n == 1 ? Tr.t(" canción") : Tr.t(" canciones"))
+                + (al > 0 ? ", " + al + (al == 1 ? Tr.t(" álbum") : Tr.t(" álbumes")) : "");
+    }
+
+    static String albumLine(Catalog.Entry b) {
+        return b.variousArtists ? Tr.t("Varios artistas") : b.artist;
+    }
+
     static String artistName(Catalog.Entry a) {
-        return a.name.length() == 0 ? Tr.t("ARTISTA DESCONOCIDO") : a.name;
+        return a.name.length() == 0 ? Tr.t("Artista desconocido") : a.name;
     }
 
     /** Dato grande con su etiqueta debajo (para la cabecera de un artista o un álbum). */
     View stat(String value, String label) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setPadding(dp(12), dp(10), dp(12), dp(10));
-        c.setBackground(th.card(Lucent.R_S));
-        TextView v = text(value, 16, th.ink, th.semi);
+        // Lab: los datos sin cajita propia; solo número y nombre
+        c.setPadding(dp(4), dp(6), dp(4), dp(6));
+        TextView v = text(value, 18, th.ink, th.semi);
         v.setSingleLine(true);
         c.addView(v);
-        TextView l = text(label, 9, th.ink2, th.mono);
-        l.setLetterSpacing(0.12f);
+        TextView l = text(label, 12, th.ink2, th.regular);
         l.setSingleLine(true);
         c.addView(l);
         return c;
@@ -364,8 +378,7 @@ public abstract class MusicScreen extends Activity {
         if (ms <= 0) {
             return "—";
         }
-        return new java.text.SimpleDateFormat("d MMM yyyy", Tr.locale()).format(new java.util.Date(ms))
-                .toUpperCase(Tr.locale());
+        return new java.text.SimpleDateFormat("d MMM yyyy", Tr.locale()).format(new java.util.Date(ms));
     }
 
     // ------------------------------------------------------------------ filas de canciones
@@ -386,11 +399,11 @@ public abstract class MusicScreen extends Activity {
         LinearLayout tx = new LinearLayout(this);
         tx.setOrientation(LinearLayout.VERTICAL);
         tx.setPadding(dp(12), 0, 0, 0);
-        TextView t = text("", 14, th.ink, th.regular);
+        TextView t = text("", 15, th.ink, th.regular);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         tx.addView(t);
-        TextView s = text("", 11, th.ink2, th.mono);
+        TextView s = text("", 13, th.ink2, th.regular);
         s.setSingleLine(true);
         s.setEllipsize(TextUtils.TruncateAt.END);
         tx.addView(s);
@@ -423,14 +436,11 @@ public abstract class MusicScreen extends Activity {
     static String songSub(Catalog.Song s, boolean withArtist) {
         StringBuilder b = new StringBuilder();
         if (withArtist) {
-            b.append(s.artist.length() == 0 ? Tr.t("ARTISTA DESCONOCIDO") : s.artist.toUpperCase(java.util.Locale.ROOT));
+            b.append(s.artist.length() == 0 ? Tr.t("Artista desconocido") : s.artist);
         }
-        String al = s.single ? Tr.t("SINGLE") : s.album.toUpperCase(java.util.Locale.ROOT);
+        String al = s.single ? Tr.t("Single") : s.album;
         if (al.length() > 0) {
-            b.append(b.length() > 0 ? " · " : "").append(al);
-        }
-        if (s.plays > 0) {
-            b.append(" · ").append(s.plays).append("×");
+            b.append(b.length() > 0 ? " — " : "").append(al);
         }
         return b.toString();
     }

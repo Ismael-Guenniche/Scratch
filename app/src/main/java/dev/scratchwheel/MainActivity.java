@@ -100,6 +100,13 @@ public class MainActivity extends Activity {
     private java.util.HashMap<String, Integer> uriIndex = new java.util.HashMap<String, Integer>();
     private int listVersion = -1;
     private DotIconView searchBtn;
+    private DotTextView logo;
+    private TextView pageTitle;
+    private TextView beta;
+    private View chipsBar;
+    /** Barra de navegación de abajo: icono y texto de cada pestaña (Inicio, Biblioteca, Buscar, Ajustes). */
+    private final DotIconView[] navIcon = new DotIconView[4];
+    private final TextView[] navText = new TextView[4];
     private boolean searchOpen;
     private final Runnable searchLater = new Runnable() {
         @Override
@@ -440,11 +447,18 @@ public class MainActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        DotTextView title = new DotTextView(this, 3.2f, th);
-        title.setText("SCRATCH");
-        title.setPadding(dp(8), 0, 0, 0);
-        head.addView(title, new LinearLayout.LayoutParams(
+        // Lab: el logo de puntos solo en el inicio; en las demás pestañas, el nombre de la sección en grande
+        logo = new DotTextView(this, 3.2f, th);
+        logo.setText("SCRATCH");
+        logo.setPadding(dp(8), 0, 0, 0);
+        head.addView(logo, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        pageTitle = text("", 28, th.ink, th.semi);
+        pageTitle.setSingleLine(true);
+        pageTitle.setEllipsize(TextUtils.TruncateAt.END);
+        pageTitle.setPadding(dp(8), 0, 0, 0);
+        pageTitle.setVisibility(View.GONE);
+        head.addView(pageTitle, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         String ver = "";
         try {
             ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
@@ -454,7 +468,10 @@ public class MainActivity extends Activity {
         if (ver != null && ver.endsWith("-personal")) {
             ver = ver.substring(0, ver.length() - "-personal".length()) + "·P";
         }
-        TextView beta = text("BETA " + ver, 11, th.accent, th.mono);
+        if (ver != null && ver.endsWith("-lab")) {
+            ver = "lab " + ver.substring(0, ver.length() - "-lab".length());
+        }
+        beta = text(ver == null ? "" : ver, 12, th.accent, th.medium);
         beta.setSingleLine(true);
         beta.setLetterSpacing(0.1f);
         beta.setPadding(dp(10), dp(14), 0, 0);
@@ -468,6 +485,8 @@ public class MainActivity extends Activity {
                 toggleSearch();
             }
         });
+        // Lab: la búsqueda está en la barra de abajo
+        searchBtn.setVisibility(View.GONE);
         head.addView(searchBtn, new LinearLayout.LayoutParams(dp(48), dp(48)));
         DotIconView headQueue = new DotIconView(this, th);
         headQueue.set(DotIcons.QUEUE, th.ink);
@@ -496,17 +515,18 @@ public class MainActivity extends Activity {
         chips.setOrientation(LinearLayout.HORIZONTAL);
         chips.setPadding(dp(2), dp(6), dp(2), dp(6));
         hs.addView(chips);
+        chipsBar = hs;
         col.addView(hs);
 
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(th.card(Lucent.R_L));
-        panel.setPadding(dp(16), dp(12), dp(16), dp(0));
+        // Lab: sin tarjeta alrededor de la lista; el contenido va directamente sobre el fondo
+        panel.setPadding(dp(4), dp(4), dp(4), dp(0));
         LinearLayout.LayoutParams panelLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
         panelLp.topMargin = dp(6);
 
-        status = text("", 11, th.ink2, th.mono);
+        status = text("", 13, th.ink2, th.regular);
         panel.addView(status);
 
         search = new EditText(this);
@@ -627,7 +647,7 @@ public class MainActivity extends Activity {
         list.setDivider(new ColorDrawable(th.ghost));
         list.setDividerHeight(1);
         list.setClipToPadding(false);
-        list.setPadding(0, 0, 0, dp(96));
+        list.setPadding(0, 0, 0, dp(190));
         list.setVerticalScrollBarEnabled(false);
         list.setFastScrollEnabled(true);
         list.setFastScrollAlwaysVisible(false);
@@ -786,10 +806,107 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         col.addView(panel, panelLp);
 
-        root.addView(buildBar(), new FrameLayout.LayoutParams(
+        root.addView(buildDock(), new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM));
         return root;
+    }
+
+    /**
+     * Lab: una sola pieza abajo, al alcance del pulgar: lo que suena y, debajo, la navegación (Inicio, Biblioteca,
+     * Buscar, Ajustes).
+     */
+    private View buildDock() {
+        LinearLayout dock = new LinearLayout(this);
+        dock.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Lucent.withAlpha(th.solid, 0.97f));
+        bg.setCornerRadius(dp(Lucent.R_L));
+        bg.setStroke(dp(1), th.glassLine);
+        dock.setBackground(bg);
+        dock.setElevation(dp(8));
+        View bar = buildBar();
+        bar.setBackground(null);
+        bar.setElevation(0);
+        dock.addView(bar);
+        View sep = new View(this);
+        sep.setBackgroundColor(th.ghost);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
+        sl.leftMargin = dp(16);
+        sl.rightMargin = dp(16);
+        dock.addView(sep, sl);
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setPadding(dp(6), dp(2), dp(6), dp(6));
+        String[] names = {Tr.t("Inicio"), Tr.t("Biblioteca"), Tr.t("Buscar"), Tr.t("Ajustes")};
+        String[][] icons = {DotIcons.HOME, DotIcons.LIBRARY, DotIcons.SEARCH, DotIcons.GEAR};
+        for (int i = 0; i < 4; i++) {
+            final int which = i;
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            DotIconView ic = new DotIconView(this, th);
+            ic.set(icons[i], th.ink2);
+            ic.setClickable(false);
+            LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(dp(26), dp(26));
+            il.gravity = Gravity.CENTER_HORIZONTAL;
+            item.addView(ic, il);
+            TextView t = text(names[i], 12, th.ink2, th.medium);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, dp(3), 0, 0);
+            item.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+            item.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    nav(which);
+                }
+            });
+            navIcon[i] = ic;
+            navText[i] = t;
+            nav.addView(item, new LinearLayout.LayoutParams(0, dp(60), 1f));
+        }
+        dock.addView(nav);
+        return dock;
+    }
+
+    /** Pulsar una pestaña de la barra de abajo. */
+    private void nav(int which) {
+        if (which == 3) {
+            startActivity(new Intent(this, SettingsActivity.class));
+            return;
+        }
+        if (which == 2) {
+            if (!searchOpen) {
+                toggleSearch();
+            }
+            return;
+        }
+        if (searchOpen) {
+            toggleSearch();
+        }
+        tab = which == 0 ? TAB_HOME : (tab == TAB_HOME ? TAB_ALL : tab);
+        refilter();
+    }
+
+    /** Cabecera, chips y barra de abajo según la pestaña. */
+    private void updateChrome() {
+        if (logo == null) {
+            return;
+        }
+        boolean isHome = tab == TAB_HOME && !searchOpen;
+        logo.setVisibility(isHome ? View.VISIBLE : View.GONE);
+        beta.setVisibility(isHome ? View.VISIBLE : View.GONE);
+        pageTitle.setVisibility(isHome ? View.GONE : View.VISIBLE);
+        pageTitle.setText(searchOpen ? Tr.t("Buscar") : Tr.t("Biblioteca"));
+        chipsBar.setVisibility(isHome || searchOpen ? View.GONE : View.VISIBLE);
+        int sel = searchOpen ? 2 : (tab == TAB_HOME ? 0 : 1);
+        for (int i = 0; i < 4; i++) {
+            if (navIcon[i] != null) {
+                navIcon[i].set(navIcon[i].pattern(), i == sel ? th.accent : th.ink2);
+                navText[i].setTextColor(i == sel ? th.ink : th.ink2);
+            }
+        }
     }
 
     /** Barra flotante con la canción actual: tocarla abre la vista de scratch. */
@@ -1054,6 +1171,7 @@ public class MainActivity extends Activity {
             imm.hideSoftInputFromWindow(search.getWindowToken(), 0);
         }
         searchBtn.set(searchOpen ? DotIcons.CLOSE : DotIcons.SEARCH, searchOpen ? th.accent : th.ink);
+        updateChrome();
     }
 
     // ------------------------------------------------------------------ lista
@@ -1235,11 +1353,12 @@ public class MainActivity extends Activity {
         } else if (tab == TAB_ARTIST && artistInfo != null && sq == null) {
             status.setText(artistInfo);
         } else {
-            status.setText(shown.size() + Tr.t(" CANCIONES")
+            status.setText(shown.size() + Tr.t(" canciones")
                     + ((tab == TAB_RECENT || tab == TAB_TOP) && shown.isEmpty() ? Tr.t(" · REPRODUCE ALGO") : "")
                     + (tab == TAB_SMART ? " · " + Tr.t(SmartLists.help(smartSel)) : ""));
         }
         adapter.notifyDataSetChanged();
+        updateChrome();
     }
 
     /** Resumen de la página del artista abierta (null si no hay ninguna). */
@@ -1393,35 +1512,36 @@ public class MainActivity extends Activity {
         }
         chipKey = key;
         chips.removeAllViews();
-        addChip(Tr.t("INICIO"), tab == TAB_HOME, new View.OnClickListener() {
+        // Lab: INICIO está en la barra de abajo
+        if (false) addChip(Tr.t("INICIO"), tab == TAB_HOME, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 tab = TAB_HOME;
                 refilter();
             }
         });
-        addChip(Tr.t("CANCIONES"), tab == TAB_ALL, new View.OnClickListener() {
+        addChip(Tr.t("Canciones"), tab == TAB_ALL, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 tab = TAB_ALL;
                 refilter();
             }
         });
-        addChip(Tr.t("FAVORITAS"), tab == TAB_FAVS, new View.OnClickListener() {
+        addChip(Tr.t("Favoritas"), tab == TAB_FAVS, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 tab = TAB_FAVS;
                 refilter();
             }
         });
-        addChip(Tr.t("RECIENTES"), tab == TAB_RECENT, new View.OnClickListener() {
+        addChip(Tr.t("Recientes"), tab == TAB_RECENT, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 tab = TAB_RECENT;
                 refilter();
             }
         });
-        addChip(Tr.t("MÁS ESCUCHADAS"), tab == TAB_TOP, new View.OnClickListener() {
+        addChip(Tr.t("Top"), tab == TAB_TOP, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 tab = TAB_TOP;
@@ -1479,7 +1599,7 @@ public class MainActivity extends Activity {
             });
         }
         for (final String name : Playlists.I.names()) {
-            final String label = name.toUpperCase(Locale.ROOT) + "  " + Playlists.I.size(name);
+            final String label = name;
             TextView chip = addChip(label, tab == TAB_LIST && name.equals(listSel), new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -1496,7 +1616,7 @@ public class MainActivity extends Activity {
                 }
             });
         }
-        addChip(Tr.t("+ LISTA"), false, new View.OnClickListener() {
+        addChip(Tr.t("+ Nueva lista"), false, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 PlaylistUi.promptName(MainActivity.this, new PlaylistUi.Name() {
@@ -1519,7 +1639,7 @@ public class MainActivity extends Activity {
         }
         for (final java.util.Map.Entry<String, Integer> en : folders.entrySet()) {
             final String f = en.getKey();
-            String label = (f.length() == 0 ? Tr.t("RAÍZ") : f.toUpperCase(Locale.ROOT)) + "  " + en.getValue();
+            String label = f.length() == 0 ? Tr.t("Raíz") : f;
             addChip(label, tab == TAB_FOLDER && f.equals(folderSel), new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {

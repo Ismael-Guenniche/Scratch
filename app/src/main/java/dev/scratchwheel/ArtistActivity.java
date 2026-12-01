@@ -24,11 +24,11 @@ public class ArtistActivity extends MusicScreen {
         artist = key == null ? null : data.artistByKey.get(key);
         LinearLayout root = root();
         if (artist == null) {
-            root.addView(header(Tr.t("ARTISTA")));
+            root.addView(header(Tr.t("Artista")));
             root.addView(text(Tr.t("Ese artista ya no está en la biblioteca."), 14, th.ink2, th.regular));
             return root;
         }
-        root.addView(header(Tr.t("ARTISTA")));
+        root.addView(header(Tr.t("Artista")));
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
         sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -58,30 +58,29 @@ public class ArtistActivity extends MusicScreen {
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         List<Catalog.Song> top1 = a.top(1);
         if (!top1.isEmpty()) {
-            TextView best = text(Tr.t("MÁS ESCUCHADA: ") + top1.get(0).title.toUpperCase(Locale.ROOT), 10, th.ink2, th.mono);
-            best.setLetterSpacing(0.1f);
+            TextView best = text(Tr.t("Tu favorita: ") + top1.get(0).title, 14, th.ink2, th.regular);
             best.setGravity(Gravity.CENTER);
             best.setPadding(0, dp(4), 0, 0);
             head.addView(best);
         }
         body.addView(head);
-        body.addView(stats(stat(String.valueOf(a.songs.size()), Tr.t("CANCIONES")),
-                stat(String.valueOf(a.albumCount()), Tr.t("ÁLBUMES")),
-                stat(String.valueOf(a.singles.size()), Tr.t("SINGLES"))));
-        body.addView(stats(stat(a.durMs > 0 ? Catalog.duration(a.durMs, false) : "—", Tr.t("DURACIÓN")),
-                stat(String.valueOf(a.plays), Tr.t("ESCUCHAS")),
-                stat(date(a.last), Tr.t("ÚLTIMA VEZ"))));
+        body.addView(stats(stat(String.valueOf(a.songs.size()), Tr.t("canciones")),
+                stat(String.valueOf(a.albumCount()), Tr.t("álbumes")),
+                stat(String.valueOf(a.singles.size()), Tr.t("singles"))));
+        body.addView(stats(stat(a.durMs > 0 ? Catalog.durationText(a.durMs) : "—", Tr.t("duración")),
+                stat(String.valueOf(a.plays), Tr.t("escuchas")),
+                stat(date(a.last), Tr.t("última vez"))));
         body.addView(playButtons(a.songs));
 
         final int cover = dp(120);
         // ---- álbumes
         if (a.albumCount() > 0) {
-            body.addView(section(Tr.t("ÁLBUMES") + " · " + a.albumCount()));
+            body.addView(section(Tr.t("Álbumes")));
             LinearLayout row = carousel(body);
             List<Catalog.Entry> albums = Catalog.sortEntries(a.albums, Catalog.PLAYS, 0);
             for (int i = 0; i < Math.min(10, albums.size()); i++) {
                 final Catalog.Entry b = albums.get(i);
-                row.addView(cardLp(coverCard(b.name, b.songs.size() + Tr.t(" CANCIONES"), uri(b.songs.get(0)), cover,
+                row.addView(cardLp(coverCard(b.name, b.songs.size() + Tr.t(" canciones"), uri(b.songs.get(0)), cover,
                         new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
@@ -98,13 +97,13 @@ public class ArtistActivity extends MusicScreen {
         }
         // ---- singles
         if (!a.singles.isEmpty()) {
-            body.addView(section(Tr.t("SINGLES") + " · " + a.singles.size()));
+            body.addView(section(Tr.t("Singles")));
             LinearLayout row = carousel(body);
             final List<Catalog.Song> singles = Catalog.sortSongs(a.singles, Catalog.PLAYS, 0);
             for (int i = 0; i < Math.min(10, singles.size()); i++) {
                 final int pos = i;
                 Catalog.Song s = singles.get(i);
-                row.addView(cardLp(coverCard(s.title, s.durMs > 0 ? Catalog.duration(s.durMs, true) : Tr.t("SINGLE"),
+                row.addView(cardLp(coverCard(s.title, s.durMs > 0 ? Catalog.duration(s.durMs, true) : Tr.t("Single"),
                         uri(s), cover, new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
@@ -121,13 +120,13 @@ public class ArtistActivity extends MusicScreen {
         }
         // ---- aparece en (colaboraciones de otros artistas)
         if (!a.appearsOn.isEmpty()) {
-            body.addView(section(Tr.t("APARECE EN") + " · " + a.appearsOn.size()));
+            body.addView(section(Tr.t("Aparece en")));
             LinearLayout row = carousel(body);
             final List<Catalog.Song> feats = Catalog.sortSongs(a.appearsOn, Catalog.PLAYS, 0);
             for (int i = 0; i < Math.min(15, feats.size()); i++) {
                 final int pos = i;
                 final Catalog.Song s = feats.get(i);
-                LinearLayout card = coverCard(s.title, s.mainArtist.toUpperCase(Locale.ROOT), uri(s), cover,
+                LinearLayout card = coverCard(s.title, s.mainArtist, uri(s), cover,
                         new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
@@ -147,7 +146,7 @@ public class ArtistActivity extends MusicScreen {
         // ---- más escuchadas
         final List<Catalog.Song> top = a.top(5);
         if (!top.isEmpty()) {
-            body.addView(section(Tr.t("MÁS ESCUCHADAS")));
+            body.addView(section(Tr.t("Las que más escuchas")));
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(dp(6), dp(4), dp(6), dp(4));
@@ -167,8 +166,8 @@ public class ArtistActivity extends MusicScreen {
             body.addView(card);
         }
         // ---- todas
-        body.addView(section(Tr.t("TODAS LAS CANCIONES")));
-        TextView all = th.chip(this, Tr.t("VER LAS ") + a.songs.size() + Tr.t(" CANCIONES · ORDENAR"), false, 16);
+        body.addView(section(Tr.t("Todas sus canciones")));
+        TextView all = th.chip(this, Tr.t("Ver las ") + a.songs.size() + Tr.t(" canciones"), false, 16);
         all.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

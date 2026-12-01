@@ -385,9 +385,10 @@ public final class Lucent {
     public android.widget.TextView chip(Context c, String label, boolean on, int padH) {
         android.widget.TextView t = new android.widget.TextView(c);
         t.setText(label);
-        t.setTextSize(12);
-        t.setTypeface(mono);
-        t.setLetterSpacing(0.1f);
+        // Lab: chips en sans, tamaño de lectura y sin espaciado de etiqueta
+        t.setTextSize(14);
+        t.setTypeface(medium);
+        t.setLetterSpacing(0f);
         t.setSingleLine(true);
         t.setGravity(android.view.Gravity.CENTER);
         t.setPadding(dp(padH), dp(13), dp(padH), dp(13));

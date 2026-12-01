@@ -38,7 +38,7 @@ final class HomeView extends ScrollView {
         setClipToPadding(false);
         col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(0, dp(4), 0, dp(110));
+        col.setPadding(0, dp(4), 0, dp(200));
         addView(col, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
     }
 
@@ -55,10 +55,10 @@ final class HomeView extends ScrollView {
         return t;
     }
 
+    /** Lab: títulos de sección en minúsculas y grandes (antes: etiqueta mono en mayúsculas). */
     private TextView section(String s) {
-        TextView t = text(s, 10, th.ink2, th.mono);
-        t.setLetterSpacing(0.12f);
-        t.setPadding(dp(2), dp(18), 0, dp(8));
+        TextView t = text(s, 19, th.ink, th.semi);
+        t.setPadding(dp(4), dp(28), 0, dp(10));
         return t;
     }
 
@@ -85,11 +85,9 @@ final class HomeView extends ScrollView {
         TextView hi = text(h < 6 ? Tr.t("Buenas noches") : h < 13 ? Tr.t("Buenos días") : h < 21 ? Tr.t("Buenas tardes") : Tr.t("Buenas noches"),
                 16, th.ink2, th.regular);
         topRow.addView(hi, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("EEEE\nd MMM yyyy", Tr.locale());
-        TextView date = text(df.format(new java.util.Date()).toUpperCase(Tr.locale()), 11, th.ink2, th.mono);
-        date.setLetterSpacing(0.12f);
+        java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("EEEE, d MMM", Tr.locale());
+        TextView date = text(df.format(new java.util.Date()), 14, th.ink2, th.regular);
         date.setGravity(Gravity.END);
-        date.setLineSpacing(0, 1.3f);
         topRow.addView(date);
         col.addView(topRow);
 
@@ -97,9 +95,8 @@ final class HomeView extends ScrollView {
         big.setText(String.valueOf(p.tracks.size()));
         big.setPadding(dp(4), dp(10), 0, 0);
         col.addView(big);
-        TextView lib = text(Tr.t("CANCIONES EN TU BIBLIOTECA"), 10, th.ink2, th.mono);
-        lib.setLetterSpacing(0.12f);
-        lib.setPadding(dp(4), dp(8), 0, dp(14));
+        TextView lib = text(Tr.t("canciones en tu biblioteca"), 14, th.ink2, th.regular);
+        lib.setPadding(dp(4), dp(6), 0, dp(14));
         col.addView(lib);
 
         if (p.index() >= 0 && p.index() < p.tracks.size()) {
@@ -124,8 +121,7 @@ final class HomeView extends ScrollView {
             dg.setColor(th.accent);
             dot.setBackground(dg);
             lab.addView(dot, new LinearLayout.LayoutParams(dp(10), dp(10)));
-            TextView lt = text(Tr.t("REPRODUCIENDO"), 11, th.ink2, th.mono);
-            lt.setLetterSpacing(0.12f);
+            TextView lt = text(Tr.t("Sonando ahora"), 13, th.ink2, th.regular);
             lt.setPadding(dp(10), 0, 0, 0);
             lab.addView(lt);
             body.addView(lab);
@@ -146,26 +142,29 @@ final class HomeView extends ScrollView {
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         }
 
-        // accesos grandes, bien a la vista
-        col.addView(section(Tr.t("TU MÚSICA")));
+        // Lab: accesos en una sola superficie, 4 columnas, icono encima del nombre (en vez de 8 tarjetas iguales)
+        col.addView(section(Tr.t("Tu música")));
         String[][] quick = {
-            {Tr.t("ARTISTAS"), "ARTISTS", "ARTIST"}, {Tr.t("ÁLBUMES"), "ALBUMS", "COVER"},
-            {Tr.t("SINGLES"), "SINGLES", "DISC"}, {Tr.t("MÁS ESCUCHADAS"), "TOP", "PITCH"},
-            {Tr.t("RECIENTES"), "RECENT", "QUEUE"}, {Tr.t("CARPETAS"), "FOLDERS", "FOLDER"},
-            {"✦ " + Tr.t("LISTAS INTELIGENTES"), "SMART", "SHUFFLE"}, {Tr.t("ALEATORIO"), "SHUFFLE", "SHUFFLE"}};
-        for (int r = 0; r < quick.length; r += 2) {
+            {Tr.t("Artistas"), "ARTISTS", "ARTIST"}, {Tr.t("Álbumes"), "ALBUMS", "COVER"},
+            {Tr.t("Singles"), "SINGLES", "DISC"}, {Tr.t("Top"), "TOP", "PITCH"},
+            {Tr.t("Recientes"), "RECENT", "QUEUE"}, {Tr.t("Carpetas"), "FOLDERS", "FOLDER"},
+            {Tr.t("Para ti"), "SMART", "HEART"}, {Tr.t("Aleatorio"), "SHUFFLE", "SHUFFLE"}};
+        LinearLayout grid = new LinearLayout(getContext());
+        grid.setOrientation(LinearLayout.VERTICAL);
+        grid.setPadding(dp(6), dp(10), dp(6), dp(10));
+        grid.setBackground(th.card(Lucent.R_L));
+        for (int r = 0; r < quick.length; r += 4) {
             LinearLayout row = new LinearLayout(getContext());
             row.setOrientation(LinearLayout.HORIZONTAL);
-            for (int c = 0; c < 2; c++) {
+            for (int c = 0; c < 4; c++) {
                 String[] q = quick[r + c];
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(64), 1f);
-                lp.setMargins(c == 0 ? 0 : dp(5), dp(5), c == 0 ? dp(5) : 0, 0);
-                row.addView(tile(icon(q[2]), q[0], "", open(q[1])), lp);
+                row.addView(quickItem(icon(q[2]), q[0], open(q[1])), new LinearLayout.LayoutParams(0, dp(80), 1f));
             }
-            col.addView(row);
+            grid.addView(row);
         }
+        col.addView(grid);
 
-        col.addView(section(Tr.t("ESCUCHADO RECIENTEMENTE")));
+        col.addView(section(Tr.t("Escuchado hace poco")));
         if (rec.isEmpty()) {
             TextView none = text(Tr.t("Reproduce algo y aparecerá aquí."), 13, th.ink2, th.regular);
             none.setPadding(dp(2), 0, 0, 0);
@@ -208,11 +207,11 @@ final class HomeView extends ScrollView {
             }
         }
         if (!arts.isEmpty()) {
-            col.addView(section(Tr.t("ARTISTAS MÁS ESCUCHADOS")));
+            col.addView(section(Tr.t("Tus artistas")));
             LinearLayout row = hrow();
             for (final Catalog.Entry a : arts) {
                 final android.net.Uri cu = a.songs.get(0).idx < p.tracks.size() ? p.tracks.get(a.songs.get(0).idx).uri : null;
-                row.addView(artistCard(a.name, MusicScreen.artistSub(a), cu, open("ARTIST:" + a.key)));
+                row.addView(artistCard(a.name, MusicScreen.artistLine(a), cu, open("ARTIST:" + a.key)));
             }
             row.addView(moreCard(open("ARTISTS")));
         }
@@ -221,12 +220,12 @@ final class HomeView extends ScrollView {
             albs = Catalog.sortEntries(cat.albums, Catalog.ADDED, 0);
         }
         if (!albs.isEmpty()) {
-            col.addView(section(Tr.t("ÁLBUMES MÁS ESCUCHADOS")));
+            col.addView(section(Tr.t("Tus álbumes")));
             LinearLayout row = hrow();
             for (int i = 0; i < Math.min(12, albs.size()); i++) {
                 final Catalog.Entry b = albs.get(i);
                 final android.net.Uri cu = b.songs.get(0).idx < p.tracks.size() ? p.tracks.get(b.songs.get(0).idx).uri : null;
-                row.addView(coverCard(b.name, MusicScreen.albumSub(b), false, new CoverBind() {
+                row.addView(coverCard(b.name, MusicScreen.albumLine(b), false, new CoverBind() {
                     @Override
                     public void bind(android.widget.ImageView iv) {
                         CoverCache.into(getContext(), iv, cu);
@@ -236,17 +235,17 @@ final class HomeView extends ScrollView {
             row.addView(moreCard(open("ALBUMS")));
         }
 
-        col.addView(section(Tr.t("TUS LISTAS")));
+        col.addView(section(Tr.t("Tus listas")));
         LinearLayout lists = hrow();
         final android.net.Uri favFirst = firstFav(p);
-        lists.addView(coverCard(Tr.t("FAVORITAS"), favCount(p) + Tr.t(" CANCIONES"), false, new CoverBind() {
+        lists.addView(coverCard(Tr.t("Favoritas"), favCount(p) + Tr.t(" canciones"), false, new CoverBind() {
             @Override
             public void bind(android.widget.ImageView iv) {
                 CoverCache.into(getContext(), iv, favFirst);
             }
         }, open("FAVS")));
         for (final String name : Playlists.I.names()) {
-            lists.addView(coverCard(name, Playlists.I.size(name) + Tr.t(" CANCIONES"), false, new CoverBind() {
+            lists.addView(coverCard(name, Playlists.I.size(name) + Tr.t(" canciones"), false, new CoverBind() {
                 @Override
                 public void bind(android.widget.ImageView iv) {
                     CoverCache.intoPlaylist(getContext(), iv, name);
@@ -254,13 +253,13 @@ final class HomeView extends ScrollView {
             }, open("LIST:" + name)));
         }
 
-        col.addView(section(Tr.t("EXPLORAR")));
+        col.addView(section(Tr.t("Más")));
         int missing = Imports.missing(getContext(), p.tracks).size();
         String[][] tiles = {
-            {Tr.t("CANCIONES"), String.valueOf(p.tracks.size()), "ALL"},
-            {Tr.t("PENDIENTES"), missing > 0 ? String.valueOf(missing) : Tr.t("AL DÍA"), "MISSING"},
-            {Tr.t("ESTADÍSTICAS"), "WRAPPED", "STATS"},
-            {Tr.t("AJUSTES"), "", "SETTINGS"}};
+            {Tr.t("Todas las canciones"), String.valueOf(p.tracks.size()), "ALL"},
+            {Tr.t("Pendientes"), missing > 0 ? String.valueOf(missing) : Tr.t("al día"), "MISSING"},
+            {Tr.t("Estadísticas"), "Wrapped", "STATS"},
+            {Tr.t("Ajustes"), "", "SETTINGS"}};
         String[][] icons = {{"QUEUE"}, {"DOWN"}, {"PITCH"}, {"MENU"}};
         for (int r = 0; r < tiles.length; r += 2) {
             LinearLayout row = new LinearLayout(getContext());
@@ -288,6 +287,8 @@ final class HomeView extends ScrollView {
             return DotIcons.FOLDER;
         } else if ("ARTIST".equals(n)) {
             return DotIcons.ARTIST;
+        } else if ("HEART".equals(n)) {
+            return DotIcons.HEART;
         } else if ("COVER".equals(n)) {
             return DotIcons.COVER;
         }
@@ -373,7 +374,7 @@ final class HomeView extends ScrollView {
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setPadding(0, dp(10), 0, 0);
         c.addView(t);
-        TextView s = text(sub, 10, th.ink2, th.mono);
+        TextView s = text(sub, 12, th.ink2, th.regular);
         s.setSingleLine(true);
         s.setEllipsize(TextUtils.TruncateAt.END);
         s.setPadding(0, dp(4), 0, 0);
@@ -382,6 +383,27 @@ final class HomeView extends ScrollView {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(140), LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = dp(8);
         c.setLayoutParams(lp);
+        return c;
+    }
+
+    /** Acceso de la rejilla: icono de puntos y su nombre debajo, sin tarjeta propia (toda la celda se puede tocar). */
+    private View quickItem(String[] pattern, String title, View.OnClickListener click) {
+        LinearLayout c = new LinearLayout(getContext());
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER);
+        DotIconView ic = new DotIconView(getContext(), th);
+        ic.set(pattern, th.accent);
+        ic.setClickable(false);
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(dp(30), dp(30));
+        il.gravity = Gravity.CENTER_HORIZONTAL;
+        c.addView(ic, il);
+        TextView t = text(title, 13, th.ink, th.medium);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(8), 0, 0);
+        c.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        c.setOnClickListener(click);
         return c;
     }
 
@@ -401,7 +423,7 @@ final class HomeView extends ScrollView {
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setPadding(0, dp(10), 0, 0);
         c.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        TextView s = text(sub, 9, th.ink2, th.mono);
+        TextView s = text(sub, 12, th.ink2, th.regular);
         s.setGravity(Gravity.CENTER);
         s.setSingleLine(true);
         s.setEllipsize(TextUtils.TruncateAt.END);
@@ -423,8 +445,7 @@ final class HomeView extends ScrollView {
         DotIconView ic = new DotIconView(getContext(), th);
         ic.set(DotIcons.QUEUE, th.accent);
         c.addView(ic, new LinearLayout.LayoutParams(dp(36), dp(36)));
-        TextView t = text(Tr.t("VER TODOS"), 11, th.ink, th.mono);
-        t.setLetterSpacing(0.12f);
+        TextView t = text(Tr.t("Ver todos"), 13, th.ink, th.medium);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(10), 0, 0);
         c.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -450,7 +471,7 @@ final class HomeView extends ScrollView {
         t.setEllipsize(TextUtils.TruncateAt.END);
         tx.addView(t);
         if (sub.length() > 0) {
-            TextView s = text(sub, 10, th.ink2, th.mono);
+            TextView s = text(sub, 12, th.ink2, th.regular);
             s.setSingleLine(true);
             s.setEllipsize(TextUtils.TruncateAt.END);
             tx.addView(s);

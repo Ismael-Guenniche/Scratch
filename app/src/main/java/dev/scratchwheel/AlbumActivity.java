@@ -23,7 +23,7 @@ public class AlbumActivity extends MusicScreen {
         }
         final Catalog.Entry b = found;
         LinearLayout root = root();
-        root.addView(header(Tr.t("ÁLBUM")));
+        root.addView(header(Tr.t("Álbum")));
         if (b == null) {
             root.addView(text(Tr.t("Ese álbum ya no está en la biblioteca."), 14, th.ink2, th.regular));
             return root;
@@ -51,7 +51,7 @@ public class AlbumActivity extends MusicScreen {
         name.setPadding(0, dp(14), 0, 0);
         head.addView(name, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
-        TextView ar = text(b.variousArtists ? Tr.t("VARIOS ARTISTAS") : b.artist.toUpperCase(Locale.ROOT) + "  ›",
+        TextView ar = text(b.variousArtists ? Tr.t("Varios artistas") : b.artist + "  ›",
                 13, b.variousArtists ? th.ink2 : th.accent, th.semi);
         ar.setGravity(Gravity.CENTER);
         ar.setPadding(0, dp(6), 0, dp(4));
@@ -65,13 +65,13 @@ public class AlbumActivity extends MusicScreen {
         }
         head.addView(ar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(36)));
         body.addView(head);
-        body.addView(stats(stat(String.valueOf(b.songs.size()), Tr.t("CANCIONES")),
-                stat(b.durMs > 0 ? Catalog.duration(b.durMs, false) : "—", Tr.t("DURACIÓN")),
-                stat(String.valueOf(b.plays), Tr.t("ESCUCHAS"))));
-        body.addView(stats(stat(date(b.added), Tr.t("AÑADIDO")), stat(date(b.last), Tr.t("ÚLTIMA VEZ"))));
+        body.addView(stats(stat(String.valueOf(b.songs.size()), Tr.t("canciones")),
+                stat(b.durMs > 0 ? Catalog.durationText(b.durMs) : "—", Tr.t("duración")),
+                stat(String.valueOf(b.plays), Tr.t("escuchas"))));
+        body.addView(stats(stat(date(b.added), Tr.t("añadido")), stat(date(b.last), Tr.t("última vez"))));
         body.addView(playButtons(b.songs));
 
-        body.addView(section(Tr.t("CANCIONES")));
+        body.addView(section(Tr.t("Canciones")));
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(6), dp(4), dp(6), dp(4));
@@ -81,7 +81,7 @@ public class AlbumActivity extends MusicScreen {
             final int pos = i;
             Catalog.Song s = songs.get(i);
             LinearLayout r = songRow(true);
-            String sub = (b.variousArtists ? s.artist.toUpperCase(Locale.ROOT) : "")
+            String sub = (b.variousArtists ? s.artist : "")
                     + (s.plays > 0 ? (b.variousArtists ? " · " : "") + s.plays + "×" : "");
             bindSong(r, s, String.valueOf(i + 1), sub);
             r.setOnClickListener(new View.OnClickListener() {
@@ -98,14 +98,14 @@ public class AlbumActivity extends MusicScreen {
         if (!b.variousArtists) {
             final Catalog.Entry a = data.artistByKey.get(b.artistKey);
             if (a != null && (a.albumCount() > 1 || !a.singles.isEmpty())) {
-                body.addView(section(Tr.t("MÁS DE ") + artistName(a).toUpperCase(Locale.ROOT)));
+                body.addView(section(Tr.t("Más de ") + artistName(a)));
                 LinearLayout row = carousel(body);
                 int cv = dp(120);
                 for (final Catalog.Entry o : Catalog.sortEntries(a.albums, Catalog.PLAYS, 0)) {
                     if (o == b) {
                         continue;
                     }
-                    LinearLayout c = coverCard(o.name, o.songs.size() + Tr.t(" CANCIONES"), uri(o.songs.get(0)), cv,
+                    LinearLayout c = coverCard(o.name, o.songs.size() + Tr.t(" canciones"), uri(o.songs.get(0)), cv,
                             new View.OnClickListener() {
                                 @Override
                                 public void onClick(View v) {

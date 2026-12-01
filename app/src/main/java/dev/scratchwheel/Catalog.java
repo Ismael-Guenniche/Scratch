@@ -240,19 +240,19 @@ final class Catalog {
     /** Nombre de cada orden (se traduce con Tr). */
     static String sortName(int s) {
         switch (s) {
-            case NAME_AZ: return "NOMBRE A-Z";
-            case NAME_ZA: return "NOMBRE Z-A";
-            case ARTIST: return "ARTISTA";
-            case ALBUM: return "ÁLBUM";
-            case SONGS: return "Nº DE CANCIONES";
-            case ALBUMS: return "Nº DE ÁLBUMES";
-            case ADDED: return "AÑADIDOS HACE POCO";
-            case OLDEST: return "AÑADIDOS HACE MÁS";
-            case PLAYS: return "MÁS ESCUCHADOS";
-            case LAST: return "ESCUCHADOS HACE POCO";
-            case LONGEST: return "MÁS LARGOS";
-            case SHORTEST: return "MÁS CORTOS";
-            default: return "ALEATORIO";
+            case NAME_AZ: return "Nombre (A-Z)";
+            case NAME_ZA: return "Nombre (Z-A)";
+            case ARTIST: return "Artista";
+            case ALBUM: return "Álbum";
+            case SONGS: return "Más canciones";
+            case ALBUMS: return "Más álbumes";
+            case ADDED: return "Añadidos hace poco";
+            case OLDEST: return "Añadidos hace más";
+            case PLAYS: return "Más escuchados";
+            case LAST: return "Escuchados hace poco";
+            case LONGEST: return "Más largos";
+            case SHORTEST: return "Más cortos";
+            default: return "Aleatorio";
         }
     }
 
@@ -346,6 +346,12 @@ final class Catalog {
             }
         }
         return true;
+    }
+
+    /** Lab: «1 h 12 min» / «47 min». */
+    static String durationText(long ms) {
+        long min = Math.round(ms / 60000.0);
+        return min >= 60 ? (min / 60) + " h " + (min % 60) + " min" : min + " min";
     }
 
     /** «1 H 12 MIN» / «47 MIN» / «3:25». */

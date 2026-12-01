@@ -56,15 +56,14 @@ public class SongsActivity extends MusicScreen {
         tabs.setPadding(0, 0, 0, dp(10));
         hs.addView(tabs);
         root.addView(hs);
-        root.addView(searchBox(Tr.t("BUSCAR"), new Typed() {
+        root.addView(searchBox(Tr.t("Buscar"), new Typed() {
             @Override
             public void on(String q) {
                 query = q;
                 refilter();
             }
         }));
-        count = text("", 10, th.ink2, th.mono);
-        count.setLetterSpacing(0.12f);
+        count = text("", 13, th.ink2, th.regular);
         count.setPadding(dp(2), 0, 0, dp(6));
         root.addView(count);
 
@@ -116,7 +115,7 @@ public class SongsActivity extends MusicScreen {
                 continue;
             }
             final Catalog.Entry b = albums.get(i);
-            addCell(row, coverCard(b.name, albumSub(b), uri(b.songs.get(0)), cell, new View.OnClickListener() {
+            addCell(row, coverCard(b.name, albumLine(b), uri(b.songs.get(0)), cell, new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     openAlbum(SongsActivity.this, b.key);
@@ -151,7 +150,7 @@ public class SongsActivity extends MusicScreen {
     }
 
     private void rebuildTop() {
-        String title = artist == null ? Tr.t("CANCIONES") : artistName(artist).toUpperCase(Locale.ROOT);
+        String title = artist == null ? Tr.t("Música") : artistName(artist);
         int[] opts = tab == TAB_ALBUMS ? Catalog.ALBUM_SORTS : Catalog.SONG_SORTS;
         if (artist != null && tab == TAB_ALBUMS) {
             opts = without(opts, Catalog.ARTIST);
@@ -168,7 +167,7 @@ public class SongsActivity extends MusicScreen {
             }
         })));
         tabs.removeAllViews();
-        String[] names = {Tr.t("ÁLBUMES"), Tr.t("SINGLES"), Tr.t("TODAS")};
+        String[] names = {Tr.t("Álbumes"), Tr.t("Singles"), Tr.t("Todas")};
         for (int i = 0; i < 3; i++) {
             final int t = i;
             TextView c = th.chip(this, names[i], tab == i, 16);
@@ -187,7 +186,7 @@ public class SongsActivity extends MusicScreen {
             tabs.addView(c, lp);
         }
         if (tab != TAB_ALBUMS) {
-            TextView sh = th.chip(this, Tr.t("ALEATORIO"), false, 16);
+            TextView sh = th.chip(this, Tr.t("Aleatorio"), false, 16);
             sh.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -219,7 +218,7 @@ public class SongsActivity extends MusicScreen {
                     albums.add(b);
                 }
             }
-            count.setText(albums.size() + Tr.t(" ÁLBUMES"));
+            count.setText(albums.size() + Tr.t(" álbumes"));
         } else {
             List<Catalog.Song> src = tab == TAB_SINGLES ? (artist == null ? data.singles : artist.singles)
                     : (artist == null ? data.songs : artist.songs);
@@ -230,7 +229,7 @@ public class SongsActivity extends MusicScreen {
                     ms += s.durMs;
                 }
             }
-            count.setText(songs.size() + Tr.t(" CANCIONES") + (ms > 0 ? " · " + Catalog.duration(ms, false) : ""));
+            count.setText(songs.size() + Tr.t(" canciones") + (ms > 0 ? ", " + Catalog.durationText(ms) : ""));
         }
         adapter.notifyDataSetChanged();
     }

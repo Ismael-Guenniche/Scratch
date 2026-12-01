@@ -30,6 +30,11 @@ public class DotIconView extends View {
         invalidate();
     }
 
+    /** El icono que se está mostrando. */
+    public String[] pattern() {
+        return icon;
+    }
+
     /** Muestra u oculta los puntos apagados (fantasma). */
     public DotIconView ghost(boolean g) {
         ghost = g;

@@ -12,7 +12,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_a1"
         android:roundIcon="@mipmap/ic_a1"
-        android:label="Scratch"
+        android:label="${appLabel}"
         android:largeHeap="true"
         android:theme="@android:style/Theme.Material.Wallpaper.NoTitleBar">
 
@@ -31,7 +31,7 @@
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_a1"
-            android:label="Scratch">
+            android:label="${appLabel}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -44,7 +44,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_a2"
-            android:label="Scratch">
+            android:label="${appLabel}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -57,7 +57,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_a3"
-            android:label="Scratch">
+            android:label="${appLabel}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -70,7 +70,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_a4"
-            android:label="Scratch">
+            android:label="${appLabel}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -83,7 +83,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_a5"
-            android:label="Scratch">
+            android:label="${appLabel}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -96,7 +96,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_a6"
-            android:label="Scratch">
+            android:label="${appLabel}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -109,7 +109,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_a7"
-            android:label="Scratch">
+            android:label="${appLabel}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -122,7 +122,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_a8"
-            android:label="Scratch">
+            android:label="${appLabel}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
