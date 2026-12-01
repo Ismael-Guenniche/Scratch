@@ -365,7 +365,7 @@ final class HomeView extends ScrollView {
         LinearLayout c = new LinearLayout(getContext());
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(dp(10), dp(10), dp(10), dp(12));
-        c.setBackground(th.card(Lucent.R_L));
+        c.setBackground(th.card(Lucent.R_CARD));
         android.widget.ImageView iv = CoverCache.view(getContext(), 14);
         cover.bind(iv);
         c.addView(iv, new LinearLayout.LayoutParams(dp(120), dp(120)));
@@ -437,7 +437,7 @@ final class HomeView extends ScrollView {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         c.setPadding(dp(10), dp(12), dp(10), dp(12));
-        c.setBackground(th.card(Lucent.R_L));
+        c.setBackground(th.card(Lucent.R_CARD));
         android.widget.ImageView iv = CoverCache.view(getContext(), 56);
         CoverCache.into(getContext(), iv, cover);
         c.addView(iv, new LinearLayout.LayoutParams(dp(112), dp(112)));
@@ -465,7 +465,7 @@ final class HomeView extends ScrollView {
         LinearLayout c = new LinearLayout(getContext());
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER);
-        c.setBackground(th.card(Lucent.R_L));
+        c.setBackground(th.card(Lucent.R_CARD));
         DotIconView ic = new DotIconView(getContext(), th);
         ic.set(DotIcons.QUEUE, th.accent);
         c.addView(ic, new LinearLayout.LayoutParams(dp(36), dp(36)));

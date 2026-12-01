@@ -313,7 +313,7 @@ public class ScratchActivity extends Activity {
 
         LinearLayout info = card();
         info.setPadding(dp(18), dp(14), dp(18), dp(8));
-        nameView = text("", 17, th.ink, th.semi);
+        nameView = text("", 19, th.ink, th.semi);
         nameView.setSingleLine(true);
         nameView.setEllipsize(TextUtils.TruncateAt.END);
         nameView.setPadding(0, 0, dp(78), 0);
@@ -326,7 +326,7 @@ public class ScratchActivity extends Activity {
             }
         });
 
-        artistView = text("", 13, th.ink2, th.semi);
+        artistView = text("", 15, th.ink2, th.medium);
         artistView.setSingleLine(true);
         artistView.setEllipsize(TextUtils.TruncateAt.END);
         artistView.setPadding(0, dp(1), dp(78), dp(2));
@@ -338,7 +338,7 @@ public class ScratchActivity extends Activity {
         });
         info.addView(artistView);
 
-        metaView = text("", 11, th.ink2, th.mono);
+        metaView = text("", 12, th.ink2, th.regular);
         metaView.setSingleLine(true);
         metaView.setEllipsize(TextUtils.TruncateAt.END);
         metaView.setPadding(0, dp(2), dp(78), 0);
@@ -624,8 +624,7 @@ public class ScratchActivity extends Activity {
     }
 
     private TextView tag(String s) {
-        TextView t = text(s, 10, th.ink2, th.mono);
-        t.setLetterSpacing(0.1f);
+        TextView t = text(Lucent.soft(s), 12, th.ink2, th.medium);
         return t;
     }
 
@@ -821,11 +820,11 @@ public class ScratchActivity extends Activity {
         applyPageScroll();
         applyScrollBar();
         lockBtn.set(locked ? DotIcons.LOCK : DotIcons.DISC, locked ? th.ink : th.accent);
-        lockLabel.setText(locked ? Tr.t("BLOQUEADA") : "SCRATCH");
+        lockLabel.setText(Lucent.soft(locked ? Tr.t("BLOQUEADA") : "SCRATCH"));
         coverBtn.set(DotIcons.COVER, coverOn ? th.accent : th.ink);
-        coverLabel.setText(coverOn ? Tr.t("PORTADA") : Tr.t("PUNTOS"));
+        coverLabel.setText(Lucent.soft(coverOn ? Tr.t("PORTADA") : Tr.t("PUNTOS")));
         modeBtn.set(DotIcons.PITCH, djMode ? th.accent : th.ink);
-        modeLabel.setText(djMode ? "DJ" : Tr.t("ESTÁNDAR"));
+        modeLabel.setText(djMode ? "DJ" : Lucent.soft(Tr.t("ESTÁNDAR")));
         if (djCard != null) {
             djCard.setVisibility(djMode ? View.VISIBLE : View.GONE);
         }
@@ -1377,9 +1376,8 @@ public class ScratchActivity extends Activity {
     }
 
     private TextView sectionTag(String s) {
-        TextView t = text(s, 9, th.ink2, th.mono);
-        t.setLetterSpacing(0.1f);
-        t.setPadding(dp(6), dp(8), 0, dp(2));
+        TextView t = text(Lucent.soft(s), 13, th.ink, th.semi);
+        t.setPadding(dp(6), dp(10), 0, dp(4));
         return t;
     }
 
@@ -1398,7 +1396,7 @@ public class ScratchActivity extends Activity {
 
     /** Pad de cristal con hit box de toda la casilla. */
     private TextView pad(String label, boolean accentText) {
-        TextView t = text(label, 11, accentText ? th.accent : th.ink, th.mono);
+        TextView t = text(Lucent.soft(label), 13, accentText ? th.accent : th.ink, th.medium);
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
         Lucent.fit(t);
@@ -1720,21 +1718,21 @@ public class ScratchActivity extends Activity {
     private void refresh() {
         Player p = Player.I;
         String t = p.isLoading() ? Tr.t("CARGANDO…") : p.title();
-        nameView.setText(t.toUpperCase(Locale.ROOT) + (p.isTruncated() ? Tr.t(" (RECORTADA)") : ""));
+        nameView.setText(t + (p.isTruncated() ? Lucent.soft(Tr.t(" (RECORTADA)")) : ""));
         StringBuilder meta = new StringBuilder();
         if (p.index() >= 0) {
             meta.append(p.index() + 1).append(" / ").append(p.count());
             if (p.libraryLabel().length() > 0) {
-                meta.append("  ·  ").append(p.libraryLabel().toUpperCase(Locale.ROOT));
+                meta.append(", ").append(p.libraryLabel());
             }
         } else if (p.count() > 0) {
             meta.append(p.count()).append(Tr.t(" CANCIONES EN LA BIBLIOTECA"));
         } else {
             meta.append(Tr.t("SIN BIBLIOTECA · PULSA BIBLIOTECA"));
         }
-        metaView.setText(meta.toString());
+        metaView.setText(Lucent.soft(meta.toString()));
         String an = p.isLoading() ? "" : GoTo.artistName();
-        artistView.setText(an.toUpperCase(Locale.ROOT));
+        artistView.setText(an);
         artistView.setVisibility(an.length() == 0 ? View.GONE : View.VISIBLE);
         if (infoCover != null) {
             android.net.Uri cu = p.currentUri();

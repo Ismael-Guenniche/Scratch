@@ -29,6 +29,11 @@ public final class Lucent {
     public static final int R_L = 34;
     public static final int R_M = 40;
     public static final int R_S = 22;
+    /**
+     * Lab: tarjetas con carátula (relleno de 10 dp y carátula de radio 14): 14 + 10 = 24, así el borde de la tarjeta
+     * va paralelo al de la imagen en vez de desentonar.
+     */
+    public static final int R_CARD = 24;
     public static final int GLASS = 0;
     public static final int SOLID = 1;
     public static final int ACCENT = 2;
@@ -346,9 +351,10 @@ public final class Lucent {
         }
         boolean bold = kind == ACCENT;
         b.setAllCaps(false);
-        b.setTextSize(bold ? 14 : 13);
+        b.setText(soft(String.valueOf(b.getText())));
+        b.setTextSize(15);
         b.setTypeface(bold ? semi : medium);
-        b.setLetterSpacing(dotTitles ? 0.04f : 0.02f);
+        b.setLetterSpacing(0f);
         b.setTextColor(text);
         b.setStateListAnimator(null);
         b.setMinWidth(0);
@@ -384,7 +390,7 @@ public final class Lucent {
 
     public android.widget.TextView chip(Context c, String label, boolean on, int padH) {
         android.widget.TextView t = new android.widget.TextView(c);
-        t.setText(label);
+        t.setText(soft(label));
         // Lab: chips en sans, tamaño de lectura y sin espaciado de etiqueta
         t.setTextSize(14);
         t.setTypeface(medium);
@@ -412,5 +418,94 @@ public final class Lucent {
         s.setProgressBackgroundTintList(ColorStateList.valueOf(withAlpha(ink, 0.25f)));
         s.setThumbTintList(ColorStateList.valueOf(accent));
         s.setPadding(dp(10), 0, dp(10), 0);
+    }
+
+    private static final java.util.Set<String> KEEP = new java.util.HashSet<String>(java.util.Arrays.asList(
+            "DJ", "BPM", "EQ", "ID3", "LRC", "M3U", "CSV", "JSON", "MP3", "WAV", "FLAC", "UI", "USB", "TP-7", "AUTO",
+            "OK", "HSV", "LFO", "VU", "BETA", "WRAPPED", "SCRATCH", "ANDROID", "LISTENBRAINZ", "SPOTIFY", "NOTHING",
+            "GLYPH", "BIG", "PICTURE", "CLAUDE", "LRCLIB", "PITCH", "TEMPO", "AB", "A-B", "LP", "HP", "FX", "RPM"));
+    private static final java.util.Map<String, String> PROPER = new java.util.HashMap<String, String>();
+
+    static {
+        PROPER.put("WRAPPED", "Wrapped");
+        PROPER.put("SCRATCH", "Scratch");
+        PROPER.put("ANDROID", "Android");
+        PROPER.put("AUTO", "Auto");
+        PROPER.put("LISTENBRAINZ", "ListenBrainz");
+        PROPER.put("SPOTIFY", "Spotify");
+        PROPER.put("NOTHING", "Nothing");
+        PROPER.put("GLYPH", "Glyph");
+        PROPER.put("BIG", "Big");
+        PROPER.put("PICTURE", "Picture");
+        PROPER.put("CLAUDE", "Claude");
+        PROPER.put("LRCLIB", "lrclib");
+        PROPER.put("BETA", "beta");
+        PROPER.put("PITCH", "Pitch");
+        PROPER.put("TEMPO", "Tempo");
+    }
+
+    /**
+     * Lab: pasa una etiqueta en MAYÚSCULAS a frase normal («AJUSTES DE LA RUEDA» → «Ajustes de la rueda»), dejando
+     * siglas y nombres propios (DJ, BPM, EQ, Android Auto, ListenBrainz…). Si ya tiene minúsculas no la toca.
+     */
+    public static String soft(String s) {
+        if (s == null || s.length() == 0) {
+            return s;
+        }
+        boolean lower = false;
+        boolean letters = false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (Character.isLowerCase(c)) {
+                lower = true;
+                break;
+            }
+            if (Character.isUpperCase(c)) {
+                letters = true;
+            }
+        }
+        if (lower || !letters) {
+            return s;
+        }
+        StringBuilder out = new StringBuilder(s.length());
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("[\\p{L}0-9][\\p{L}0-9\\-]*").matcher(s);
+        int last = 0;
+        boolean first = true;
+        while (m.find()) {
+            out.append(s, last, m.start());
+            String w = m.group();
+            String r;
+            if (PROPER.containsKey(w)) {
+                r = PROPER.get(w);
+                if (first && r.length() > 0) {
+                    r = Character.toUpperCase(r.charAt(0)) + r.substring(1);
+                }
+            } else if (KEEP.contains(w)) {
+                r = w;
+            } else {
+                r = w.toLowerCase(java.util.Locale.ROOT);
+                if (first) {
+                    r = Character.toUpperCase(r.charAt(0)) + r.substring(1);
+                }
+            }
+            first = false;
+            out.append(r);
+            last = m.end();
+        }
+        out.append(s.substring(last));
+        return out.toString();
+    }
+
+    /** Lab: título de pantalla en texto grande (sustituye al título de puntos de las cabeceras). */
+    public android.widget.TextView pageTitle(Context c, String s) {
+        android.widget.TextView t = new android.widget.TextView(c);
+        t.setText(soft(s));
+        t.setTextSize(26);
+        t.setTextColor(ink);
+        t.setTypeface(semi);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setPadding(dp(6), 0, 0, 0);
+        return t;
     }
 }

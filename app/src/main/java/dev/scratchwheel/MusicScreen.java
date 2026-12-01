@@ -271,7 +271,7 @@ public abstract class MusicScreen extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(dp(10), dp(10), dp(10), dp(12));
-        c.setBackground(th.card(Lucent.R_L));
+        c.setBackground(th.card(Lucent.R_CARD));
         ImageView iv = CoverCache.view(this, 14);
         CoverCache.into(this, iv, cover);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(coverPx, coverPx);
@@ -297,7 +297,7 @@ public abstract class MusicScreen extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER);
-        c.setBackground(th.card(Lucent.R_L));
+        c.setBackground(th.card(Lucent.R_CARD));
         DotIconView ic = new DotIconView(this, th);
         ic.set(DotIcons.QUEUE, th.accent);
         c.addView(ic, new LinearLayout.LayoutParams(dp(36), dp(36)));

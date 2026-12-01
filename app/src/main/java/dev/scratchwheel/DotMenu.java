@@ -33,11 +33,11 @@ final class DotMenu {
         for (int i = 0; i < labels.length; i++) {
             final int id = i;
             TextView t = new TextView(c);
-            t.setText(labels[i]);
-            t.setTextSize(13);
+            t.setText(Lucent.soft(labels[i]));
+            t.setTextSize(15);
             t.setTextColor(th.ink);
-            t.setTypeface(th.semi);
-            t.setLetterSpacing(0.1f);
+            t.setTypeface(th.medium);
+            t.setLetterSpacing(0f);
             t.setGravity(Gravity.CENTER_VERTICAL);
             t.setPadding(th.dp(18), 0, th.dp(32), 0);
             GradientDrawable press = new GradientDrawable();

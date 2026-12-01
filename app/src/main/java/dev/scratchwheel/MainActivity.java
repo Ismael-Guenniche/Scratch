@@ -821,7 +821,7 @@ public class MainActivity extends Activity {
         dock.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Lucent.withAlpha(th.solid, 0.97f));
-        bg.setCornerRadius(dp(Lucent.R_L));
+        bg.setCornerRadius(dp(28));
         bg.setStroke(dp(1), th.glassLine);
         dock.setBackground(bg);
         dock.setElevation(dp(8));
@@ -932,7 +932,7 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        barCover = CoverCache.view(this, 10);
+        barCover = CoverCache.view(this, 16);
         CoverCache.into(this, barCover, null);
         LinearLayout.LayoutParams bcp = new LinearLayout.LayoutParams(dp(48), dp(48));
         bcp.rightMargin = dp(12);

@@ -321,7 +321,7 @@ public class BigPictureActivity extends Activity {
         void changed() {
             Player p = Player.I;
             String t = p.isLoading() ? Tr.t("CARGANDO…") : p.title();
-            name.setText(t.toUpperCase(Locale.ROOT));
+            name.setText(t);
             if (sub != null) {
                 String a = "";
                 Player.Track tr = GoTo.current();

@@ -99,8 +99,8 @@ public class LyricsActivity extends Activity {
         t.setText(Tr.t("LETRAS"));
         t.setTextSize(11);
         t.setTextColor(th.accent);
-        t.setTypeface(th.mono);
-        t.setLetterSpacing(0.12f);
+        t.setTypeface(th.medium);
+        t.setTextSize(14);
         t.setPadding(dp(8), 0, 0, 0);
         header.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         final DotIconView menu = new DotIconView(this, th);

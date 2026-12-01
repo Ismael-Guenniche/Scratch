@@ -90,10 +90,8 @@ public class SettingsActivity extends Activity {
             }
         });
         header.addView(back, new LinearLayout.LayoutParams(dp(52), dp(52)));
-        DotTextView title = new DotTextView(this, 3.2f, th);
-        title.setText(Tr.t("AJUSTES"));
-        title.setPadding(dp(16), 0, 0, 0);
-        header.addView(title);
+        // Lab: título en texto grande
+        header.addView(th.pageTitle(this, Tr.t("Ajustes")));
         root.addView(header);
 
         LinearLayout list = new LinearLayout(this);
@@ -872,8 +870,7 @@ public class SettingsActivity extends Activity {
         about.setText("SCRATCH 0.82");
         about.setTextSize(11);
         about.setTextColor(th.ink2);
-        about.setTypeface(th.mono);
-        about.setLetterSpacing(0.15f);
+        about.setTypeface(th.regular);
         about.setGravity(Gravity.CENTER);
         about.setPadding(0, dp(18), 0, dp(10));
         list.addView(about);
@@ -1105,12 +1102,12 @@ public class SettingsActivity extends Activity {
 
     private LinearLayout card(LinearLayout parent, String label) {
         TextView l = new TextView(this);
-        l.setText(label);
-        l.setTextSize(11);
-        l.setTextColor(th.ink2);
-        l.setTypeface(th.mono);
-        l.setLetterSpacing(0.12f);
-        l.setPadding(dp(8), dp(16), 0, dp(8));
+        // Lab: título de sección en frase normal y grande
+        l.setText(Lucent.soft(label));
+        l.setTextSize(19);
+        l.setTextColor(th.ink);
+        l.setTypeface(th.semi);
+        l.setPadding(dp(6), dp(28), 0, dp(10));
         parent.addView(l);
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
@@ -1124,12 +1121,12 @@ public class SettingsActivity extends Activity {
     /** Grupo sin tarjeta (chips directamente sobre el fondo), como Idioma/Modo en Dot Calendar. */
     private LinearLayout plain(LinearLayout parent, String label) {
         TextView l = new TextView(this);
-        l.setText(label);
-        l.setTextSize(11);
-        l.setTextColor(th.ink2);
-        l.setTypeface(th.mono);
-        l.setLetterSpacing(0.12f);
-        l.setPadding(dp(8), dp(16), 0, dp(2));
+        // Lab: título de sección en frase normal y grande
+        l.setText(Lucent.soft(label));
+        l.setTextSize(19);
+        l.setTextColor(th.ink);
+        l.setTypeface(th.semi);
+        l.setPadding(dp(6), dp(28), 0, dp(10));
         parent.addView(l);
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);

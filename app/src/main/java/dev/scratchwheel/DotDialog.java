@@ -49,11 +49,11 @@ final class DotDialog {
 
     DotDialog title(String s) {
         TextView t = new TextView(a);
-        t.setText(s);
-        t.setTextSize(15);
+        t.setText(Lucent.soft(s));
+        t.setTextSize(20);
         t.setTextColor(th.ink);
         t.setTypeface(th.semi);
-        t.setLetterSpacing(0.08f);
+        t.setLetterSpacing(0f);
         t.setPadding(th.dp(2), 0, th.dp(2), th.dp(12));
         box.addView(t);
         return this;
@@ -81,11 +81,11 @@ final class DotDialog {
 
     private TextView row(String label) {
         TextView t = new TextView(a);
-        t.setText(label);
-        t.setTextSize(12.5f);
+        t.setText(Lucent.soft(label));
+        t.setTextSize(15);
         t.setTextColor(th.ink);
-        t.setTypeface(th.semi);
-        t.setLetterSpacing(0.06f);
+        t.setTypeface(th.medium);
+        t.setLetterSpacing(0f);
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setMinHeight(th.dp(52));
         t.setPadding(th.dp(16), th.dp(10), th.dp(16), th.dp(10));

@@ -96,8 +96,7 @@ public class OnboardingActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         Lucent.insets(root, dp(18), dp(14), dp(18), dp(14));
 
-        TextView tag = text(Tr.t("BIENVENIDA · ") + (step + 1) + " / " + STEPS, 11, th.ink2, th.mono);
-        tag.setLetterSpacing(0.12f);
+        TextView tag = text(Lucent.soft(Tr.t("BIENVENIDA")) + ", " + (step + 1) + " / " + STEPS, 13, th.ink2, th.regular);
         root.addView(tag);
         LinearLayout dots = new LinearLayout(this);
         dots.setPadding(0, dp(8), 0, dp(6));
@@ -113,8 +112,9 @@ public class OnboardingActivity extends Activity {
         }
         root.addView(dots);
 
-        DotTextView title = new DotTextView(this, 3.2f, th);
-        title.setText(step == 0 ? "LANGUAGE" : step == 1 ? Tr.t("PRIVACIDAD") : step == 2 ? Tr.t("ASPECTO") : step == 3 ? Tr.t("AVISOS") : Tr.t("MÚSICA"));
+        // Lab: título en texto grande
+        TextView title = th.pageTitle(this, step == 0 ? "Language" : step == 1 ? Tr.t("PRIVACIDAD") : step == 2 ? Tr.t("ASPECTO") : step == 3 ? Tr.t("AVISOS") : Tr.t("MÚSICA"));
+        title.setTextSize(30);
         title.setPadding(0, dp(6), 0, dp(14));
         root.addView(title);
 
@@ -184,8 +184,7 @@ public class OnboardingActivity extends Activity {
         body.addView(text(Tr.t("Antes de empezar, lee cómo trata Scratch tus datos. Resumen: todo se queda en tu móvil."),
                 14, th.ink, th.regular));
         for (String[] s : Privacy.sections()) {
-            TextView h = text(s[0], 11, th.accent, th.mono);
-            h.setLetterSpacing(0.1f);
+            TextView h = text(Lucent.soft(s[0]), 15, th.ink, th.semi);
             h.setPadding(0, dp(16), 0, dp(4));
             body.addView(h);
             TextView b = text(s[1], 13, th.ink2, th.regular);
@@ -213,8 +212,7 @@ public class OnboardingActivity extends Activity {
     private void stepLook(LinearLayout body, LinearLayout buttons) {
         body.addView(text(Tr.t("Elige el tema y el color de acento. Podrás cambiarlos cuando quieras en Ajustes."),
                 14, th.ink, th.regular));
-        TextView l = text(Tr.t("TEMA"), 11, th.ink2, th.mono);
-        l.setLetterSpacing(0.12f);
+        TextView l = text(Lucent.soft(Tr.t("TEMA")), 15, th.ink, th.semi);
         l.setPadding(0, dp(18), 0, dp(8));
         body.addView(l);
         LinearLayout row = new LinearLayout(this);
@@ -237,8 +235,7 @@ public class OnboardingActivity extends Activity {
             row.addView(c, lp);
         }
         body.addView(row);
-        TextView a = text(Tr.t("COLOR DE ACENTO"), 11, th.ink2, th.mono);
-        a.setLetterSpacing(0.12f);
+        TextView a = text(Lucent.soft(Tr.t("COLOR DE ACENTO")), 15, th.ink, th.semi);
         a.setPadding(0, dp(20), 0, dp(4));
         body.addView(a);
         body.addView(swatches());

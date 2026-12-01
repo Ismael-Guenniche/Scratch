@@ -19,3 +19,10 @@ Skills de diseño revisadas el 1-12-2026:
 
 ## Qué pantallas cambian
 Inicio, biblioteca (MainActivity), Artistas, Artista, Álbum, Música (álbumes, singles y todas) y la mini-barra. La pantalla del scratch, el modo DJ, Ajustes y la bienvenida no se tocan (solo heredan los chips nuevos).
+
+## Segunda pasada (toda la app)
+- `Lucent.soft()` pasa las etiquetas en MAYÚSCULAS a frase normal al mostrarlas (respeta siglas como DJ, BPM, EQ y nombres como Android Auto o ListenBrainz), así no hay que reescribir cada texto ni sus traducciones. Lo usan chips, botones, menús (`DotMenu`), diálogos (`DotDialog`), Ajustes, la pantalla del scratch, la cola, las estadísticas y la bienvenida.
+- Títulos de pantalla en texto grande (`th.pageTitle`) en Ajustes, Cola, Estadísticas y la bienvenida; el logo de puntos queda en el inicio y en la pantalla del scratch.
+- Ajustes: títulos de sección de 19 sp en vez de etiquetas mono. Cola: sin tarjeta alrededor.
+- Pantalla del scratch: mismo orden; título y artista en tamaño normal (sin mayúsculas), pads del modo DJ en sans. Las cifras (BPM, tono, tiempos) siguen en mono.
+- **Bordes concéntricos:** las tarjetas con carátula usan `Lucent.R_CARD = 24` (radio de la carátula 14 + relleno 10), así el borde de la tarjeta sigue al de la imagen. La barra de abajo pasa a radio 28 con la carátula a 16.

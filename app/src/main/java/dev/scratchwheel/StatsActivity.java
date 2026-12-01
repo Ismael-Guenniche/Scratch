@@ -90,8 +90,7 @@ public class StatsActivity extends Activity {
     }
 
     private TextView label(String s) {
-        TextView t = text(s, 10, th.ink2, th.mono);
-        t.setLetterSpacing(0.12f);
+        TextView t = text(Lucent.soft(s), 13, th.ink2, th.medium);
         return t;
     }
 
@@ -123,8 +122,8 @@ public class StatsActivity extends Activity {
             }
         });
         header.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        DotTextView title = new DotTextView(this, 3.2f, th);
-        title.setText(Tr.t("ESTADISTICAS"));
+        // Lab: título en texto grande
+        TextView title = th.pageTitle(this, Tr.t("Estadísticas"));
         title.setPadding(dp(6), 0, 0, 0);
         header.addView(title);
         root.addView(header);
@@ -236,9 +235,8 @@ public class StatsActivity extends Activity {
         }
         body.addView(hours);
 
-        TextView wr = text(Tr.t("VER WRAPPED"), 13, th.onAccent, th.mono);
+        TextView wr = text(Lucent.soft(Tr.t("VER WRAPPED")), 15, th.onAccent, th.semi);
         wr.setGravity(Gravity.CENTER);
-        wr.setLetterSpacing(0.1f);
         wr.setBackground(accentPill());
         wr.setPadding(0, dp(16), 0, dp(16));
         LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(
