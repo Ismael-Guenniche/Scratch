@@ -31,6 +31,15 @@ public class OnboardingActivity extends Activity {
     /** true si falta aceptar la política (o su versión nueva) o terminar la bienvenida. */
     static boolean needed(android.content.Context c) {
         SharedPreferences p = Lucent.prefs(c);
+        if (Flavor.PERSONAL && p.getInt("privacy_ok", 0) < Privacy.VERSION) {
+            // versión personal: sin pedir idioma ni aceptar la política (es la app de Ismael); español por defecto
+            SharedPreferences.Editor e = p.edit().putInt("privacy_ok", Privacy.VERSION);
+            if (!p.contains("lang")) {
+                e.putString("lang", Tr.ES);
+                Tr.lang = Tr.ES;
+            }
+            e.apply();
+        }
         return p.getInt("privacy_ok", 0) < Privacy.VERSION || !p.getBoolean("onboarded", false);
     }
 

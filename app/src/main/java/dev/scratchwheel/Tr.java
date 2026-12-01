@@ -19,7 +19,8 @@ final class Tr {
 
     /** Lee el idioma guardado. Llamar al arrancar (ScratchApp) y tras cambiarlo. */
     static void init(Context c) {
-        String l = Lucent.prefs(c).getString("lang", EN);
+        // versión personal: español sin preguntar (se puede cambiar en Ajustes)
+        String l = Lucent.prefs(c).getString("lang", Flavor.PERSONAL ? ES : EN);
         lang = valid(l) ? l : EN;
     }
 
