@@ -24,6 +24,7 @@ java -cp "$B/cls" Check "$B/out" $MP3 | grep -v "^OK" || true
 java -cp "$B/cls" Check "$B/out" $MP3 | tail -1 | grep -q "TODO OK"
 java -cp "$B/cls" dev.scratchwheel.CheckXfade | tail -1
 java -cp "$B/cls" dev.scratchwheel.CheckLists | tail -1
+java -cp "$B/cls" dev.scratchwheel.CheckLists | tail -1 | grep -q "LISTAS OK"
 if [ "$1" = baseline ]; then
   java -cp "$B/cls" Bench baseline tools/bench-baseline.txt
 else

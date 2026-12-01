@@ -856,6 +856,31 @@ public final class CheckLists {
         ok(Catalog.sortSongs(d.songs, Catalog.NAME_ZA, 0).get(0).title.equals("Tu Calorro"), "Z-A");
         ok(Catalog.sortSongs(d.songs, Catalog.RANDOM, 7).size() == 9, "aleatorio no pierde canciones");
         ok(Catalog.matches("estopa camaron", "Como Camarón", "Estopa") && !Catalog.matches("linkin", "Numb", "Estopa"), "filtro");
+        // colaboraciones: cuentan para el principal y el invitado lo ve en APARECE EN
+        java.util.List<Catalog.Song> c = new java.util.ArrayList<Catalog.Song>();
+        c.add(new Catalog.Song(0, "Numb", "Linkin Park", "Meteora", 1, 1, 0, 0));
+        c.add(new Catalog.Song(1, "Faint", "Linkin Park", "Meteora", 1, 1, 0, 0));
+        c.add(new Catalog.Song(2, "A Light", "Linkin Park/Steve Aoki", "Remixes", 1, 1, 0, 0));
+        c.add(new Catalog.Song(3, "Darkness", "Steve Aoki", "Neon", 1, 1, 0, 0));
+        c.add(new Catalog.Song(4, "Ride", "Tyler, The Creator/Doechii", "Chromakopia", 1, 1, 0, 0));
+        c.add(new Catalog.Song(5, "See You", "Tyler, The Creator", "Flower Boy", 1, 1, 0, 0));
+        c.add(new Catalog.Song(6, "Thunder", "AC/DC", "Razors Edge", 1, 1, 0, 0));
+        c.add(new Catalog.Song(7, "Calorro", "Estopa, Rosalía", "", 1, 1, 0, 0));
+        c.add(new Catalog.Song(8, "Raja", "Estopa", "", 1, 1, 0, 0));
+        c.add(new Catalog.Song(9, "Mrs Robinson", "Simon & Garfunkel", "", 1, 1, 0, 0));
+        c.add(new Catalog.Song(10, "Fuego", "Estopa feat. Rosalía", "", 1, 1, 0, 0));
+        c.add(new Catalog.Song(11, "Despechá", "Rosalía", "", 1, 1, 0, 0));
+        Catalog.Data cd = Catalog.build(c);
+        ok(cd.artistByKey.get("linkin park").songs.size() == 3 && cd.artistByKey.get("linkin park steve aoki") == null,
+                "Linkin Park/Steve Aoki cuenta para Linkin Park");
+        ok(cd.artistByKey.get("steve aoki").appearsOn.size() == 1, "Steve Aoki: aparece en 1");
+        ok(cd.artistByKey.get("tyler the creator").songs.size() == 2, "Tyler, The Creator no se parte por la coma");
+        ok(cd.artistByKey.get("ac dc") != null && cd.artistByKey.get("ac") == null, "AC/DC entero");
+        ok(cd.artistByKey.get("estopa").songs.size() == 3, "«Estopa, Rosalía» y «feat.» cuentan para Estopa");
+        ok(cd.artistByKey.get("rosalia").appearsOn.size() == 2, "Rosalía aparece en 2");
+        ok(cd.artistByKey.get("simon garfunkel") != null, "Simon & Garfunkel entero");
+        ok(cd.artists.size() == 7, "7 artistas: " + cd.artists.size());
+        ok(Groups.artistOf("Linkin Park/Steve Aoki/Bring Me", "x").equals("Linkin Park"), "artistOf corta por /");
         ok(Catalog.duration(4320000, false).equals("1 H 12 MIN") && Catalog.duration(205000, true).equals("3:25"), "duraciones");
     }
 }

@@ -64,7 +64,7 @@ public abstract class MusicScreen extends Activity {
         for (int i = 0; i < p.tracks.size(); i++) {
             Player.Track t = p.tracks.get(i);
             String u = t.uri.toString();
-            songs.add(new Catalog.Song(i, Groups.titleOf(t.title, t.name), Groups.artistOf(t.artist, t.name), t.album,
+            songs.add(new Catalog.Song(i, Groups.titleOf(t.title, t.name), Groups.rawArtistOf(t.artist, t.name), t.album,
                     t.durMs, t.modMs, Meta.count(u), Meta.last(u)));
         }
         return Catalog.build(songs);

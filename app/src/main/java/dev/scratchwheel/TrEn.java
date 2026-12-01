@@ -66,6 +66,12 @@ final class TrEn {
         M.put("(sin ext)", "(no ext)");
         M.put("IMPORTAR DE SPOTIFY", "IMPORT FROM SPOTIFY");
         M.put("IMPORTAR LISTA", "IMPORT PLAYLIST");
+        M.put("TU MÚSICA", "YOUR MUSIC");
+        M.put("LISTAS INTELIGENTES", "SMART PLAYLISTS");
+        M.put("ARTISTAS MÁS ESCUCHADOS", "MOST PLAYED ARTISTS");
+        M.put("ÁLBUMES MÁS ESCUCHADOS", "MOST PLAYED ALBUMS");
+        M.put("VER TODOS", "SEE ALL");
+        M.put("APARECE EN", "APPEARS ON");
         M.put("CANCIONES · ORDENAR", "SONGS · SORT");
         M.put("AÑADIDO", "ADDED");
         M.put("AÑADIDOS HACE MÁS", "OLDEST ADDED");

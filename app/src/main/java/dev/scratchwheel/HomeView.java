@@ -146,6 +146,25 @@ final class HomeView extends ScrollView {
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         }
 
+        // accesos grandes, bien a la vista
+        col.addView(section(Tr.t("TU MÚSICA")));
+        String[][] quick = {
+            {Tr.t("ARTISTAS"), "ARTISTS", "ARTIST"}, {Tr.t("ÁLBUMES"), "ALBUMS", "COVER"},
+            {Tr.t("SINGLES"), "SINGLES", "DISC"}, {Tr.t("MÁS ESCUCHADAS"), "TOP", "PITCH"},
+            {Tr.t("RECIENTES"), "RECENT", "QUEUE"}, {Tr.t("CARPETAS"), "FOLDERS", "FOLDER"},
+            {"✦ " + Tr.t("LISTAS INTELIGENTES"), "SMART", "SHUFFLE"}, {Tr.t("ALEATORIO"), "SHUFFLE", "SHUFFLE"}};
+        for (int r = 0; r < quick.length; r += 2) {
+            LinearLayout row = new LinearLayout(getContext());
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int c = 0; c < 2; c++) {
+                String[] q = quick[r + c];
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(64), 1f);
+                lp.setMargins(c == 0 ? 0 : dp(5), dp(5), c == 0 ? dp(5) : 0, 0);
+                row.addView(tile(icon(q[2]), q[0], "", open(q[1])), lp);
+            }
+            col.addView(row);
+        }
+
         col.addView(section(Tr.t("ESCUCHADO RECIENTEMENTE")));
         if (rec.isEmpty()) {
             TextView none = text(Tr.t("Reproduce algo y aparecerá aquí."), 13, th.ink2, th.regular);
@@ -172,6 +191,51 @@ final class HomeView extends ScrollView {
             }
         }
 
+        // artistas y álbumes más escuchados (si aún no hay escuchas, los que más canciones tienen)
+        Catalog.Data cat = MusicScreen.load();
+        List<Catalog.Entry> arts = new ArrayList<Catalog.Entry>();
+        for (Catalog.Entry a : Catalog.sortEntries(cat.artists, Catalog.PLAYS, 0)) {
+            if (a.key.length() > 0 && arts.size() < 12) {
+                arts.add(a);
+            }
+        }
+        if (!arts.isEmpty() && arts.get(0).plays == 0) {
+            arts.clear();
+            for (Catalog.Entry a : Catalog.sortEntries(cat.artists, Catalog.SONGS, 0)) {
+                if (a.key.length() > 0 && arts.size() < 12) {
+                    arts.add(a);
+                }
+            }
+        }
+        if (!arts.isEmpty()) {
+            col.addView(section(Tr.t("ARTISTAS MÁS ESCUCHADOS")));
+            LinearLayout row = hrow();
+            for (final Catalog.Entry a : arts) {
+                final android.net.Uri cu = a.songs.get(0).idx < p.tracks.size() ? p.tracks.get(a.songs.get(0).idx).uri : null;
+                row.addView(artistCard(a.name, MusicScreen.artistSub(a), cu, open("ARTIST:" + a.key)));
+            }
+            row.addView(moreCard(open("ARTISTS")));
+        }
+        List<Catalog.Entry> albs = Catalog.sortEntries(cat.albums, Catalog.PLAYS, 0);
+        if (!albs.isEmpty() && albs.get(0).plays == 0) {
+            albs = Catalog.sortEntries(cat.albums, Catalog.ADDED, 0);
+        }
+        if (!albs.isEmpty()) {
+            col.addView(section(Tr.t("ÁLBUMES MÁS ESCUCHADOS")));
+            LinearLayout row = hrow();
+            for (int i = 0; i < Math.min(12, albs.size()); i++) {
+                final Catalog.Entry b = albs.get(i);
+                final android.net.Uri cu = b.songs.get(0).idx < p.tracks.size() ? p.tracks.get(b.songs.get(0).idx).uri : null;
+                row.addView(coverCard(b.name, MusicScreen.albumSub(b), false, new CoverBind() {
+                    @Override
+                    public void bind(android.widget.ImageView iv) {
+                        CoverCache.into(getContext(), iv, cu);
+                    }
+                }, open("ALBUM:" + b.key)));
+            }
+            row.addView(moreCard(open("ALBUMS")));
+        }
+
         col.addView(section(Tr.t("TUS LISTAS")));
         LinearLayout lists = hrow();
         final android.net.Uri favFirst = firstFav(p);
@@ -194,16 +258,10 @@ final class HomeView extends ScrollView {
         int missing = Imports.missing(getContext(), p.tracks).size();
         String[][] tiles = {
             {Tr.t("CANCIONES"), String.valueOf(p.tracks.size()), "ALL"},
-            {Tr.t("ALEATORIO"), Tr.t("TODA LA BIBLIOTECA"), "SHUFFLE"},
-            {Tr.t("MÁS ESCUCHADAS"), "", "TOP"},
-            {Tr.t("RECIENTES"), "", "RECENT"},
-            {Tr.t("ARTISTAS"), "", "ARTISTS"},
-            {Tr.t("ÁLBUMES"), Tr.t("Y SINGLES"), "ALBUMS"},
-            {Tr.t("CARPETAS"), "", "FOLDERS"},
             {Tr.t("PENDIENTES"), missing > 0 ? String.valueOf(missing) : Tr.t("AL DÍA"), "MISSING"},
             {Tr.t("ESTADÍSTICAS"), "WRAPPED", "STATS"},
             {Tr.t("AJUSTES"), "", "SETTINGS"}};
-        String[][] icons = {{"QUEUE"}, {"SHUFFLE"}, {"PITCH"}, {"DISC"}, {"ARTIST"}, {"COVER"}, {"FOLDER"}, {"DOWN"}, {"PITCH"}, {"MENU"}};
+        String[][] icons = {{"QUEUE"}, {"DOWN"}, {"PITCH"}, {"MENU"}};
         for (int r = 0; r < tiles.length; r += 2) {
             LinearLayout row = new LinearLayout(getContext());
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -324,6 +382,54 @@ final class HomeView extends ScrollView {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(140), LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = dp(8);
         c.setLayoutParams(lp);
+        return c;
+    }
+
+    /** Tarjeta de artista con la foto redonda. */
+    private View artistCard(String name, String sub, final android.net.Uri cover, View.OnClickListener click) {
+        LinearLayout c = new LinearLayout(getContext());
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.setPadding(dp(10), dp(12), dp(10), dp(12));
+        c.setBackground(th.card(Lucent.R_L));
+        android.widget.ImageView iv = CoverCache.view(getContext(), 56);
+        CoverCache.into(getContext(), iv, cover);
+        c.addView(iv, new LinearLayout.LayoutParams(dp(112), dp(112)));
+        TextView t = text(name, 13, th.ink, th.semi);
+        t.setGravity(Gravity.CENTER);
+        t.setMaxLines(2);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setPadding(0, dp(10), 0, 0);
+        c.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        TextView s = text(sub, 9, th.ink2, th.mono);
+        s.setGravity(Gravity.CENTER);
+        s.setSingleLine(true);
+        s.setEllipsize(TextUtils.TruncateAt.END);
+        s.setPadding(0, dp(4), 0, 0);
+        c.addView(s, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        c.setOnClickListener(click);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(136), LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.rightMargin = dp(8);
+        c.setLayoutParams(lp);
+        return c;
+    }
+
+    /** «VER TODOS» al final de un carrusel. */
+    private View moreCard(View.OnClickListener click) {
+        LinearLayout c = new LinearLayout(getContext());
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER);
+        c.setBackground(th.card(Lucent.R_L));
+        DotIconView ic = new DotIconView(getContext(), th);
+        ic.set(DotIcons.QUEUE, th.accent);
+        c.addView(ic, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        TextView t = text(Tr.t("VER TODOS"), 11, th.ink, th.mono);
+        t.setLetterSpacing(0.12f);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(10), 0, 0);
+        c.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        c.setOnClickListener(click);
+        c.setLayoutParams(new LinearLayout.LayoutParams(dp(120), dp(190)));
         return c;
     }
 

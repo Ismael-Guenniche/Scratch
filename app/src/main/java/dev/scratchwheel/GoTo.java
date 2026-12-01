@@ -62,7 +62,17 @@ final class GoTo {
 
     static void artist(Activity a) {
         Player.Track t = current();
-        String k = t == null ? "" : Groups.artistKey(t.artist, t.name);
+        String k = "";
+        if (t != null) {
+            // la misma clave que la pantalla ARTISTAS (colaboraciones juntas en el artista principal)
+            int idx = Player.I.tracks.indexOf(t);
+            for (Catalog.Song s : MusicScreen.load().songs) {
+                if (s.idx == idx) {
+                    k = s.artistKey;
+                    break;
+                }
+            }
+        }
         if (k.length() == 0) {
             nothing(a);
             return;

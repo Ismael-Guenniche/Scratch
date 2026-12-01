@@ -30,6 +30,10 @@ final class Catalog {
         final long plays;
         final long last;
         String artistKey;
+        /** Artista principal (sin invitados). */
+        String mainArtist = "";
+        /** Claves de los invitados («feat.», «/», «, »…). */
+        final List<String> guestKeys = new ArrayList<String>();
         String albumKey;
         boolean single;
 
@@ -57,6 +61,8 @@ final class Catalog {
         /** Artista: sus álbumes y sus singles. */
         final List<Entry> albums = new ArrayList<Entry>();
         final List<Song> singles = new ArrayList<Song>();
+        /** Artista: canciones de otros en las que sale como invitado. */
+        final List<Song> appearsOn = new ArrayList<Song>();
         long durMs;
         long added;
         long plays;
@@ -114,8 +120,22 @@ final class Catalog {
     static Data build(List<Song> songs) {
         Data d = new Data(songs);
         Map<String, Integer> perAlbum = new HashMap<String, Integer>();
+        List<String> raws = new ArrayList<String>(songs.size());
         for (Song s : songs) {
-            s.artistKey = SmartSearch.norm(Groups.artistOf(s.artist, ""));
+            raws.add(s.artist);
+        }
+        java.util.Set<String> known = Groups.known(raws);
+        for (Song s : songs) {
+            Groups.Credit cr = Groups.credit(s.artist, known);
+            s.mainArtist = cr.main;
+            s.artistKey = SmartSearch.norm(cr.main);
+            s.guestKeys.clear();
+            for (String g : cr.guests) {
+                String gk = SmartSearch.norm(g);
+                if (gk.length() > 0 && !gk.equals(s.artistKey) && !s.guestKeys.contains(gk)) {
+                    s.guestKeys.add(gk);
+                }
+            }
             s.albumKey = SmartSearch.norm(s.album);
             if (s.albumKey.length() > 0) {
                 Integer c = perAlbum.get(s.albumKey);
@@ -129,7 +149,7 @@ final class Catalog {
             s.single = Groups.isSingle(s.album, s.title, n == null ? 0 : n);
             Entry a = ar.get(s.artistKey);
             if (a == null) {
-                a = new Entry(s.artistKey, Groups.artistOf(s.artist, ""));
+                a = new Entry(s.artistKey, s.mainArtist);
                 ar.put(s.artistKey, a);
             }
             a.add(s);
@@ -163,6 +183,15 @@ final class Catalog {
                 ar.get(b.artistKey).albums.add(b);
             }
         }
+        // APARECE EN: solo para invitados que también son artistas de la biblioteca
+        for (Song s : songs) {
+            for (String gk : s.guestKeys) {
+                Entry g = ar.get(gk);
+                if (g != null) {
+                    g.appearsOn.add(s);
+                }
+            }
+        }
         d.artists.addAll(ar.values());
         d.albums.addAll(al.values());
         d.artistByKey.putAll(ar);
@@ -180,7 +209,7 @@ final class Catalog {
             if (s.albumKey.equals(key) && key.length() > 0) {
                 if (b == null) {
                     b = new Entry(key, s.album);
-                    b.artist = Groups.artistOf(s.artist, "");
+                    b.artist = s.mainArtist;
                     b.artistKey = s.artistKey;
                 } else if (!b.artistKey.equals(s.artistKey)) {
                     b.variousArtists = true;

@@ -119,6 +119,31 @@ public class ArtistActivity extends MusicScreen {
                 }
             }));
         }
+        // ---- aparece en (colaboraciones de otros artistas)
+        if (!a.appearsOn.isEmpty()) {
+            body.addView(section(Tr.t("APARECE EN") + " · " + a.appearsOn.size()));
+            LinearLayout row = carousel(body);
+            final List<Catalog.Song> feats = Catalog.sortSongs(a.appearsOn, Catalog.PLAYS, 0);
+            for (int i = 0; i < Math.min(15, feats.size()); i++) {
+                final int pos = i;
+                final Catalog.Song s = feats.get(i);
+                LinearLayout card = coverCard(s.title, s.mainArtist.toUpperCase(Locale.ROOT), uri(s), cover,
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                play(feats, pos, false);
+                            }
+                        });
+                card.setOnLongClickListener(new View.OnLongClickListener() {
+                    @Override
+                    public boolean onLongClick(View v) {
+                        openArtist(ArtistActivity.this, s.artistKey);
+                        return true;
+                    }
+                });
+                row.addView(cardLp(card));
+            }
+        }
         // ---- más escuchadas
         final List<Catalog.Song> top = a.top(5);
         if (!top.isEmpty()) {

@@ -440,10 +440,21 @@ public class JogWheelView extends View {
         return Math.hypot(dx, dy) < r * HUB;
     }
 
+    /** ¿El dedo cae sobre el disco? (con un margen pequeño para el borde). Fuera de él no se hace scratch. */
+    private boolean onDisc(MotionEvent e) {
+        float dx = e.getX() - getWidth() / 2f;
+        float dy = e.getY() - getHeight() / 2f;
+        float r = Math.min(getWidth(), getHeight()) / 2f - dp(6);
+        return Math.hypot(dx, dy) <= r + dp(10);
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
+                if (!onDisc(e)) {
+                    return false; // tocar fuera del disco no lo agarra (ni bloquea el scroll de la página)
+                }
                 if (!locked && getParent() != null) {
                     getParent().requestDisallowInterceptTouchEvent(true);
                 }

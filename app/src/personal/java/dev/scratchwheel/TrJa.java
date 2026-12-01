@@ -324,6 +324,10 @@ final class TrJa {
         M.put("LIST ORDER", "りすとのじゅんばん");
         M.put("LOCKED WHEEL", "ほいーるろっく");
         M.put("LYRICS", "かし");
+        M.put("SMART PLAYLISTS", "すまーとりすと");
+        M.put("MOST PLAYED ARTISTS", "よくきくあーてぃすと");
+        M.put("MOST PLAYED ALBUMS", "よくきくあるばむ");
+        M.put("APPEARS ON", "さんか");
         M.put("SONGS · SORT", "きょく · ならべかえ");
         M.put("ADDED", "ついか");
         M.put("OLDEST ADDED", "ふるいじゅん");

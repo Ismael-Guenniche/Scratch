@@ -970,6 +970,30 @@ public class MainActivity extends Activity {
         } else if (what.equals("ALBUMS")) {
             MusicScreen.openSongs(this, SongsActivity.TAB_ALBUMS, null);
             return;
+        } else if (what.equals("SINGLES")) {
+            MusicScreen.openSongs(this, SongsActivity.TAB_SINGLES, null);
+            return;
+        } else if (what.startsWith("ARTIST:")) {
+            MusicScreen.openArtist(this, what.substring(7));
+            return;
+        } else if (what.startsWith("ALBUM:")) {
+            MusicScreen.openAlbum(this, what.substring(6));
+            return;
+        } else if (what.equals("SMART")) {
+            String[] names = new String[SmartLists.COUNT];
+            for (int k = 0; k < names.length; k++) {
+                names[k] = "✦ " + Tr.t(SmartLists.name(k));
+            }
+            new DotDialog(this, th).title(Tr.t("LISTAS INTELIGENTES"))
+                    .options(names, new DotMenu.Picked() {
+                        @Override
+                        public void onPick(int k) {
+                            tab = TAB_SMART;
+                            smartSel = k;
+                            refilter();
+                        }
+                    }).button(Tr.t("CANCELAR"), Lucent.GLASS, null).show();
+            return;
         } else if (what.startsWith("LIST:")) {
             tab = TAB_LIST;
             listSel = what.substring(5);
@@ -1415,7 +1439,8 @@ public class MainActivity extends Activity {
                 albLabel = sel.toUpperCase(Locale.ROOT);
             }
         }
-        addChip(artLabel, tab == TAB_ARTIST, new View.OnClickListener() {
+        // ARTISTAS, ÁLBUMES y las listas ✦ ya no van en la barra (están en el inicio); solo sale el chip de lo abierto
+        if (tab == TAB_ARTIST) addChip(artLabel, tab == TAB_ARTIST, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 tab = TAB_ARTIST;
@@ -1423,7 +1448,7 @@ public class MainActivity extends Activity {
                 refilter();
             }
         });
-        addChip(albLabel, tab == TAB_ALBUM, new View.OnClickListener() {
+        if (tab == TAB_ALBUM) addChip(albLabel, tab == TAB_ALBUM, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 tab = TAB_ALBUM;
@@ -1432,6 +1457,9 @@ public class MainActivity extends Activity {
             }
         });
         for (int k = 0; k < SmartLists.COUNT; k++) {
+            if (tab != TAB_SMART || smartSel != k) {
+                continue;
+            }
             final int kind = k;
             TextView sc = addChip("✦ " + Tr.t(SmartLists.name(k)), tab == TAB_SMART && smartSel == k,
                     new View.OnClickListener() {
