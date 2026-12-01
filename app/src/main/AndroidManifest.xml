@@ -165,6 +165,27 @@
             android:exported="false"
             android:screenOrientation="portrait" />
 
+        <!-- Artistas, un artista, un álbum y CANCIONES (álbumes, singles y todas) -->
+        <activity
+            android:name=".ArtistsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ArtistActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".AlbumActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".SongsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
         <activity
             android:name=".StatsActivity"
             android:exported="false"

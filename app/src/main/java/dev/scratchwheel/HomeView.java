@@ -198,7 +198,7 @@ final class HomeView extends ScrollView {
             {Tr.t("MÁS ESCUCHADAS"), "", "TOP"},
             {Tr.t("RECIENTES"), "", "RECENT"},
             {Tr.t("ARTISTAS"), "", "ARTISTS"},
-            {Tr.t("ÁLBUMES"), "", "ALBUMS"},
+            {Tr.t("ÁLBUMES"), Tr.t("Y SINGLES"), "ALBUMS"},
             {Tr.t("CARPETAS"), "", "FOLDERS"},
             {Tr.t("PENDIENTES"), missing > 0 ? String.valueOf(missing) : Tr.t("AL DÍA"), "MISSING"},
             {Tr.t("ESTADÍSTICAS"), "WRAPPED", "STATS"},

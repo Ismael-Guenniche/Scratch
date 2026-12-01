@@ -722,7 +722,17 @@ public class MainActivity extends Activity {
             public void onItemClick(AdapterView<?> parent, View view, int pos, long id) {
                 if (groupList()) {
                     if (pos < groups.size()) {
-                        groupSel = groups.get(pos).key;
+                        String gk = groups.get(pos).key;
+                        // artistas y álbumes con nombre: su página propia (ArtistActivity / AlbumActivity)
+                        if (gk.length() > 0) {
+                            if (tab == TAB_ALBUM) {
+                                MusicScreen.openAlbum(MainActivity.this, gk);
+                            } else {
+                                MusicScreen.openArtist(MainActivity.this, gk);
+                            }
+                            return;
+                        }
+                        groupSel = gk;
                         if (searchOpen) {
                             toggleSearch();
                         }
@@ -955,11 +965,11 @@ public class MainActivity extends Activity {
         } else if (what.equals("TOP")) {
             tab = TAB_TOP;
         } else if (what.equals("ARTISTS")) {
-            tab = TAB_ARTIST;
-            groupSel = null;
+            startActivity(new Intent(this, ArtistsActivity.class));
+            return;
         } else if (what.equals("ALBUMS")) {
-            tab = TAB_ALBUM;
-            groupSel = null;
+            MusicScreen.openSongs(this, SongsActivity.TAB_ALBUMS, null);
+            return;
         } else if (what.startsWith("LIST:")) {
             tab = TAB_LIST;
             listSel = what.substring(5);

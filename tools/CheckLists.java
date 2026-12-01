@@ -228,6 +228,7 @@ public final class CheckLists {
         automixTests();
         id3Tests();
         scrobbleTests();
+        catalogTests();
         System.out.println(fails == 0 ? "LISTAS OK" : fails + " FALLOS");
         System.exit(fails == 0 ? 0 : 1);
     }
@@ -815,5 +816,46 @@ public final class CheckLists {
         ok(js.startsWith("{\"listen_type\":\"single\"") && js.contains("\"listened_at\":1700000000")
                 && js.contains("\"track_name\":\"Como \\\"Camarón\\\"\"") && js.contains("\"duration_ms\":215000"), "JSON de ListenBrainz: " + js);
         ok(!PlaylistJson.parse("[" + js + "]").isEmpty(), "el JSON se puede leer");
+    }
+
+    private static void catalogTests() {
+        java.util.List<Catalog.Song> l = new java.util.ArrayList<Catalog.Song>();
+        //                      idx título           artista                 álbum             dur    añadida plays última
+        l.add(new Catalog.Song(0, "Como Camarón",   "Estopa",               "Estopa",          200000, 10, 5, 100));
+        l.add(new Catalog.Song(1, "La raja",        "ESTOPA",               "Estopa",          180000, 20, 1, 50));
+        l.add(new Catalog.Song(2, "Tu Calorro",     "Estopa feat. Rosalía", "",                210000, 30, 9, 300));
+        l.add(new Catalog.Song(3, "Numb",           "Linkin Park",          "Meteora",         185000, 5, 0, 0));
+        l.add(new Catalog.Song(4, "Faint",          "Linkin Park",          "Meteora",         162000, 6, 2, 20));
+        l.add(new Catalog.Song(5, "Suelta",         "",                     "",                100000, 1, 0, 0));
+        l.add(new Catalog.Song(6, "Destrangis",     "Estopa",               "Destrangis",      190000, 40, 0, 0));
+        l.add(new Catalog.Song(7, "Hits 1",         "Ado",                  "Grandes éxitos",  100000, 2, 0, 0));
+        l.add(new Catalog.Song(8, "Hits 2",         "Linkin Park",          "GRANDES EXITOS",  100000, 3, 0, 0));
+        Catalog.Data d = Catalog.build(l);
+        ok(d.artists.size() == 4, "4 artistas (Estopa junta mayúsculas y feat.): " + d.artists.size());
+        Catalog.Entry estopa = d.artistByKey.get("estopa");
+        ok(estopa != null && estopa.songs.size() == 4, "Estopa tiene 4 canciones");
+        ok(estopa.albumCount() == 1 && estopa.singles.size() == 2, "Estopa: 1 álbum y 2 singles (sin álbum y álbum de una canción): "
+                + estopa.albumCount() + "/" + estopa.singles.size());
+        ok(estopa.plays == 15 && estopa.added == 40 && estopa.last == 300 && estopa.durMs == 780000, "datos de Estopa");
+        ok(estopa.top(3).size() == 3 && estopa.top(3).get(0).idx == 2, "la más escuchada de Estopa");
+        ok(d.albums.size() == 3, "3 álbumes: " + d.albums.size());
+        Catalog.Entry hits = d.albumByKey.get("grandes exitos");
+        ok(hits != null && hits.variousArtists && hits.artist.isEmpty() && hits.songs.size() == 2, "álbum de varios artistas");
+        ok(d.artistByKey.get("ado").albums.contains(hits) && d.artistByKey.get("linkin park").albums.size() == 2,
+                "el álbum compartido sale en los dos artistas");
+        ok(d.singles.size() == 3, "3 singles: " + d.singles.size());
+        java.util.List<Catalog.Entry> az = Catalog.sortEntries(d.artists, Catalog.NAME_AZ, 0);
+        ok(az.get(0).name.equals("Ado") && az.get(az.size() - 1).key.isEmpty(), "A-Z con el desconocido al final");
+        ok(Catalog.sortEntries(d.artists, Catalog.SONGS, 0).get(0).key.equals("estopa"), "por nº de canciones");
+        ok(Catalog.sortEntries(d.artists, Catalog.PLAYS, 0).get(0).key.equals("estopa"), "más escuchados");
+        ok(Catalog.sortEntries(d.albums, Catalog.ADDED, 0).get(0).key.equals("estopa"), "álbumes añadidos hace poco");
+        ok(Catalog.sortEntries(d.albums, Catalog.ARTIST, 0).get(0).key.equals("estopa")
+                && Catalog.sortEntries(d.albums, Catalog.ARTIST, 0).get(2).variousArtists, "álbumes por artista; varios al final");
+        java.util.List<Catalog.Song> ss = Catalog.sortSongs(d.songs, Catalog.SHORTEST, 0);
+        ok(ss.get(0).idx == 5 || ss.get(0).durMs == 100000, "canciones más cortas");
+        ok(Catalog.sortSongs(d.songs, Catalog.NAME_ZA, 0).get(0).title.equals("Tu Calorro"), "Z-A");
+        ok(Catalog.sortSongs(d.songs, Catalog.RANDOM, 7).size() == 9, "aleatorio no pierde canciones");
+        ok(Catalog.matches("estopa camaron", "Como Camarón", "Estopa") && !Catalog.matches("linkin", "Numb", "Estopa"), "filtro");
+        ok(Catalog.duration(4320000, false).equals("1 H 12 MIN") && Catalog.duration(205000, true).equals("3:25"), "duraciones");
     }
 }

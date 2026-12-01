@@ -1,13 +1,11 @@
 package dev.scratchwheel;
 
 import android.app.Activity;
-import android.content.Intent;
 import android.widget.Toast;
 
 /**
  * Desde la pantalla del scratch o Big Picture: tocar el título o la portada abre la página del álbum de la canción
- * que suena (o la del artista, con la canción a la vista, si es un single); tocar el artista abre la página del
- * artista. Todo local, con las etiquetas y el nombre del archivo («Artista - Título.mp3»).
+ * que suena (o la del artista si es un single); tocar el artista abre la página del artista. Todo local, con las etiquetas y el nombre del archivo («Artista - Título.mp3»).
  */
 final class GoTo {
     static final String EXTRA_KEY = "goto_key";
@@ -73,12 +71,12 @@ final class GoTo {
     }
 
     private static void open(Activity a, String key, boolean album, Player.Track t) {
-        Intent i = new Intent(a, MainActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        i.putExtra(EXTRA_KEY, key);
-        i.putExtra(EXTRA_ALBUM, album);
-        i.putExtra(EXTRA_URI, t.uri.toString());
-        a.startActivity(i);
+        // páginas propias del artista y del álbum (ArtistActivity / AlbumActivity)
+        if (album) {
+            MusicScreen.openAlbum(a, key);
+        } else {
+            MusicScreen.openArtist(a, key);
+        }
     }
 
     private static void nothing(Activity a) {

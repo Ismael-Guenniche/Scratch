@@ -55,6 +55,9 @@ Estado interno: `djmode` (modo DJ activo), `slip_on` (botón SLIP).
 
 NORMAL: un error en palabras de 4–6 letras y dos desde 7; POCA: uno, solo desde 7 letras; NO: ninguno. Android Auto ordena siempre por relevancia. Detalles en `SmartSearch.java`.
 
+## Orden de las pantallas ARTISTAS y CANCIONES
+Se elige con el chip ⇅ de cada pantalla y se recuerda: `sort_artists` (por defecto nombre A-Z), `sort_albums` (A-Z), `sort_singles` (añadidos hace poco) y `sort_songs` (A-Z). Valores en `Catalog` (NAME_AZ = 0 … RANDOM = 12).
+
 ## Letras
 | Opción | Dónde | Por defecto |
 |---|---|---|
