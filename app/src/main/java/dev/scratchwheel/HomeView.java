@@ -151,7 +151,7 @@ final class HomeView extends ScrollView {
                     }
                 }, open("LIST:" + name)));
             }
-            lists.addView(moreCard(open("CLAUDE"), claude.isEmpty() ? Tr.t("Pedir a Claude") : Tr.t("Ver más")));
+            lists.addView(moreCard(open("CLAUDE"), claude.isEmpty() ? Tr.t("Pedir a Claude") : Tr.t("Ver más"), 140));
         }
 
         // artistas y álbumes más escuchados (si aún no hay escuchas, los que más canciones tienen)
@@ -177,7 +177,7 @@ final class HomeView extends ScrollView {
                 final android.net.Uri cu = a.songs.get(0).idx < p.tracks.size() ? p.tracks.get(a.songs.get(0).idx).uri : null;
                 row.addView(artistCard(a.name, MusicScreen.artistLine(a), cu, open("ARTIST:" + a.key)));
             }
-            row.addView(moreCard(open("ARTISTS")));
+            row.addView(moreCard(open("ARTISTS"), 136));
         }
         List<Catalog.Entry> albs = Catalog.sortEntries(cat.albums, Catalog.PLAYS, 0);
         if (!albs.isEmpty() && albs.get(0).plays == 0) {
@@ -196,7 +196,7 @@ final class HomeView extends ScrollView {
                     }
                 }, open("ALBUM:" + b.key)));
             }
-            row.addView(moreCard(open("ALBUMS")));
+            row.addView(moreCard(open("ALBUMS"), 140));
         }
 
         col.addView(section(Tr.t("Escuchado hace poco")));
@@ -244,6 +244,8 @@ final class HomeView extends ScrollView {
             }
             col.addView(row);
         }
+        Motion.pressAll(col);
+        Motion.stagger(col, 8);
     }
 
     private static String[] icon(String n) {
@@ -432,11 +434,11 @@ final class HomeView extends ScrollView {
     }
 
     /** «VER TODOS» al final de un carrusel. */
-    private View moreCard(View.OnClickListener click) {
-        return moreCard(click, Tr.t("Ver todos"));
+    private View moreCard(View.OnClickListener click, int w) {
+        return moreCard(click, Tr.t("Ver todos"), w);
     }
 
-    private View moreCard(View.OnClickListener click, String label) {
+    private View moreCard(View.OnClickListener click, String label, int w) {
         LinearLayout c = new LinearLayout(getContext());
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER);
@@ -449,7 +451,10 @@ final class HomeView extends ScrollView {
         t.setPadding(0, dp(10), 0, 0);
         c.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         c.setOnClickListener(click);
-        c.setLayoutParams(new LinearLayout.LayoutParams(dp(120), dp(190)));
+        // mismo ancho que las tarjetas de su fila y todo el alto de la fila
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(w), LinearLayout.LayoutParams.MATCH_PARENT);
+        lp.rightMargin = dp(8);
+        c.setLayoutParams(lp);
         return c;
     }
 

@@ -64,6 +64,7 @@ final class MiniBar {
         view.setElevation(dp(8));
         view.setPadding(dp(12), dp(8), dp(10), dp(12));
         view.setClickable(true);
+        Motion.press(view);
         view.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -151,14 +152,19 @@ final class MiniBar {
 
     void refresh() {
         Player p = Player.I;
-        String t = p.isLoading() ? Tr.t("CARGANDO…") : p.title();
-        title.setText(t.toUpperCase(Locale.ROOT));
+        // el nombre se ve siempre; que está cargando se dice en la línea del tiempo
+        title.setText(p.title().toUpperCase(Locale.ROOT));
         play.set(p.isPlayingOrPending() ? DotIcons.PAUSE : DotIcons.PLAY, th.accent);
         Uri cu = p.currentUri();
         String ck = cu == null ? "" : cu.toString();
         if (!ck.equals(coverKey)) {
+            boolean first = coverKey.length() == 0;
             coverKey = ck;
             CoverCache.into(a, cover, cu);
+            if (!first) {
+                Motion.blink(cover);
+                Motion.blink(title);
+            }
         }
         lastSec = -1;
         tick();
@@ -170,7 +176,12 @@ final class MiniBar {
         double total = e.getDurationSeconds();
         line.set(total > 0 ? (float) (pos / total) : 0f);
         int sec = (int) pos;
-        if (sec != lastSec) {
+        if (Player.I.isLoading()) {
+            if (lastSec != -2) {
+                lastSec = -2;
+                time.setText(Lucent.soft(Tr.t("CARGANDO…")));
+            }
+        } else if (sec != lastSec) {
             lastSec = sec;
             time.setText(fmt(sec) + " / " + fmt((int) total));
         }

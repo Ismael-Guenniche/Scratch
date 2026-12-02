@@ -273,6 +273,7 @@ public class QueueActivity extends Activity {
         hint.setPadding(0, dp(8), 0, dp(4));
         panel.addView(hint);
         root.addView(panel, plp);
+        Motion.enter(panel);
         return root;
     }
 

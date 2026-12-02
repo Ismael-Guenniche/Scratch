@@ -22,6 +22,12 @@ public final class WaveSeekView extends View {
     private final Lucent th;
     /** Mientras se arrastra no se mueve con la reproducción. */
     boolean dragging;
+    private android.net.Uri dragUri;
+    private boolean dragDead;
+
+    private static boolean same(android.net.Uri a, android.net.Uri b) {
+        return a == null ? b == null : a.equals(b);
+    }
 
     public WaveSeekView(Context c, Lucent th) {
         super(c);
@@ -138,16 +144,25 @@ public final class WaveSeekView extends View {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN && getParent() != null) {
             getParent().requestDisallowInterceptTouchEvent(true);
         }
-        if (e.getActionMasked() == MotionEvent.ACTION_DOWN || e.getActionMasked() == MotionEvent.ACTION_MOVE) {
+        int act = e.getActionMasked();
+        if (act == MotionEvent.ACTION_DOWN) {
+            dragUri = Player.I.currentUri();
+            dragDead = false;
+        }
+        // Si la canción termina (o cambia) con el dedo aún en la barra, se deja de arrastrar: la siguiente empieza
+        // desde el principio y no se salta canciones de la cola.
+        if (!dragDead && act == MotionEvent.ACTION_MOVE && !same(dragUri, Player.I.currentUri())) {
+            dragDead = true;
+        }
+        if ((act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_MOVE) && !dragDead) {
             float f = (e.getX() - getPaddingLeft()) / Math.max(1f, w);
             Player.I.seekFraction(Math.max(0f, Math.min(1f, f)));
             frac = Math.max(0f, Math.min(1f, f));
             invalidate();
-        } else if (e.getActionMasked() == MotionEvent.ACTION_UP
-                || e.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+        } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
             Player.I.savePos();
         }
-        dragging = e.getActionMasked() == MotionEvent.ACTION_DOWN || e.getActionMasked() == MotionEvent.ACTION_MOVE;
+        dragging = !dragDead && (act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_MOVE);
         return true;
     }
 

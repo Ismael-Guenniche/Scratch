@@ -320,8 +320,7 @@ public class BigPictureActivity extends Activity {
         @Override
         void changed() {
             Player p = Player.I;
-            String t = p.isLoading() ? Tr.t("CARGANDO…") : p.title();
-            name.setText(t);
+            name.setText(p.title());
             if (sub != null) {
                 String a = "";
                 Player.Track tr = GoTo.current();
@@ -329,7 +328,7 @@ public class BigPictureActivity extends Activity {
                     String ar = Groups.artistOf(tr.artist, tr.name);
                     a = ar + (tr.album.length() > 0 && ar.length() > 0 ? "  \u00b7  " : "") + tr.album;
                 }
-                sub.setText(a);
+                sub.setText(p.isLoading() ? Lucent.soft(Tr.t("CARGANDO…")) + (a.length() > 0 ? "  \u00b7  " + a : "") : a);
             }
             lastSec = -1;
         }

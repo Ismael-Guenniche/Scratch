@@ -351,7 +351,8 @@ public class JogWheelView extends View {
             c.save();
             c.clipPath(clip);
             c.drawBitmap(cover, null, box, bmp);
-            scrim.setColor(0x33000000);
+            // al pulsar se oscurece un poco (play/pausa tocando cualquier parte de la portada, sin botón encima)
+            scrim.setColor(hubDown ? 0x55000000 : 0x22000000);
             c.drawRect(box, scrim);
             c.restore();
         } else if (showCover) {
@@ -398,6 +399,9 @@ public class JogWheelView extends View {
                     dp(5), accent);
         }
 
+        if (square) {
+            return;
+        }
         if (showCover && !square) {
             // Vinilo: sin botón; solo el agujero del eje en el centro de la etiqueta (tocar el centro sigue dando play/pausa).
             hubFill.setColor(0xFF101010);
@@ -429,6 +433,11 @@ public class JogWheelView extends View {
         }
     }
 
+    /** Scratch desactivado con la portada puesta: toda la portada es el botón de play/pausa. */
+    private boolean coverSquare() {
+        return coverOn && cover != null && locked;
+    }
+
     private double touchAngle(MotionEvent e) {
         return Math.atan2(e.getY() - getHeight() / 2f, e.getX() - getWidth() / 2f);
     }
@@ -442,6 +451,9 @@ public class JogWheelView extends View {
 
     /** ¿El dedo cae sobre el disco? (con un margen pequeño para el borde). Fuera de él no se hace scratch. */
     private boolean onDisc(MotionEvent e) {
+        if (coverSquare()) {
+            return true; // la portada cuadrada se toca entera, esquinas incluidas
+        }
         float dx = e.getX() - getWidth() / 2f;
         float dy = e.getY() - getHeight() / 2f;
         float r = Math.min(getWidth(), getHeight()) / 2f - dp(6);
@@ -458,7 +470,7 @@ public class JogWheelView extends View {
                 if (!locked && getParent() != null) {
                     getParent().requestDisallowInterceptTouchEvent(true);
                 }
-                if (inHub(e)) {
+                if (inHub(e) || coverSquare()) {
                     hubDown = true;
                     invalidate();
                     return true;
@@ -503,7 +515,7 @@ public class JogWheelView extends View {
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL: {
                 if (hubDown) {
-                    boolean tap = e.getActionMasked() == MotionEvent.ACTION_UP && inHub(e);
+                    boolean tap = e.getActionMasked() == MotionEvent.ACTION_UP && (inHub(e) || coverSquare());
                     hubDown = false;
                     invalidate();
                     if (tap && listener != null) {

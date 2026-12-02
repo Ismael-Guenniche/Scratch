@@ -76,6 +76,7 @@ public abstract class MusicScreen extends Activity {
         bl.topMargin = dp(8);
         frame.addView(mini.view, bl);
         setContentView(frame);
+        Motion.enter(frame.getChildAt(0));
         if (running) {
             mini.start();
         }
@@ -323,6 +324,7 @@ public abstract class MusicScreen extends Activity {
         s.setPadding(0, dp(2), 0, 0);
         c.addView(s);
         c.setOnClickListener(click);
+        Motion.press(c);
         return c;
     }
 
@@ -341,6 +343,7 @@ public abstract class MusicScreen extends Activity {
         c.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         c.setOnClickListener(click);
+        Motion.press(c);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(coverPx + dp(20), coverPx + dp(70));
         c.setLayoutParams(lp);
         return c;

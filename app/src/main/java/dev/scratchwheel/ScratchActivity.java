@@ -48,6 +48,9 @@ public class ScratchActivity extends Activity {
     private TextView modeLabel;
     private LinearLayout djCard;
     private boolean djMode;
+    /** Modo EQ: como el DJ pero solo con los faders (filtro, graves, medios, agudos, eco, tempo y pitch). */
+    private boolean eqMode;
+    private android.net.Uri seekUri;
     private TextView coverLabel;
     private SeekBar volBar;
     private SeekBar pitchBar;
@@ -362,7 +365,8 @@ public class ScratchActivity extends Activity {
         progress.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar s, int value, boolean fromUser) {
-                if (fromUser) {
+                // si la canción cambia con el dedo aún en la barra, ya no se mueve (no se salta la cola)
+                if (fromUser && seekUri != null && seekUri.equals(Player.I.currentUri())) {
                     Player.I.seekFraction(value / 1000.0);
                 }
             }
@@ -370,6 +374,7 @@ public class ScratchActivity extends Activity {
             @Override
             public void onStartTrackingTouch(SeekBar s) {
                 dragging = true;
+                seekUri = Player.I.currentUri();
             }
 
             @Override
@@ -669,6 +674,7 @@ public class ScratchActivity extends Activity {
             }
         });
         djMode = Lucent.prefs(this).getBoolean("djmode", false);
+        eqMode = djMode && Lucent.prefs(this).getBoolean("eqmode", false);
         if (!djMode && Math.abs(Player.I.pitch() - 1.0) > 1e-6) {
             Player.I.setPitch(1.0);
         }
@@ -678,7 +684,14 @@ public class ScratchActivity extends Activity {
         modeChip.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                setDjMode(!djMode);
+                // estándar → DJ → EQ → estándar
+                if (!djMode) {
+                    setMode(true, false);
+                } else if (!eqMode) {
+                    setMode(true, true);
+                } else {
+                    setMode(false, false);
+                }
             }
         });
         opts.addView(modeChip, new LinearLayout.LayoutParams(0, dp(96), 1f));
@@ -819,7 +832,7 @@ public class ScratchActivity extends Activity {
         coverBtn.set(DotIcons.QUEUE, th.ink);
         coverLabel.setText(Tr.t("Cola"));
         modeBtn.set(DotIcons.PITCH, djMode ? th.accent : th.ink);
-        modeLabel.setText(djMode ? "DJ" : Lucent.soft(Tr.t("ESTÁNDAR")));
+        modeLabel.setText(!djMode ? Lucent.soft(Tr.t("ESTÁNDAR")) : eqMode ? "EQ" : "DJ");
         if (djCard != null) {
             djCard.setVisibility(djMode ? View.VISIBLE : View.GONE);
         }
@@ -830,9 +843,19 @@ public class ScratchActivity extends Activity {
         }
     }
 
-    private void setDjMode(boolean on) {
+    private void setMode(boolean on, boolean eq) {
+        boolean wasDj = djMode;
         djMode = on;
-        Lucent.prefs(this).edit().putBoolean("djmode", on).apply();
+        eqMode = on && eq;
+        Lucent.prefs(this).edit().putBoolean("djmode", on).putBoolean("eqmode", eqMode).apply();
+        if (on && wasDj) {
+            // de DJ a EQ: fuera bucles, cortes y efectos; los faders empiezan en neutro
+            Player.I.engine.resetFx();
+            Player.I.setPitch(1.0);
+            lastPitchSeen = -1;
+            faderVals.clear();
+            wheel.setDisco(false);
+        }
         if (!on) {
             Player.I.engine.resetFx();
             // fuera del modo DJ no hay control de velocidad: se vuelve a la original
@@ -906,8 +929,8 @@ public class ScratchActivity extends Activity {
         clp.topMargin = dp(10);
         card.setLayoutParams(clp);
         final ScratchEngine en = Player.I.engine;
-        meterOn = opt("dj_meter", true);
-        discoOn = opt("dj_disco", false);
+        meterOn = !eqMode && opt("dj_meter", true);
+        discoOn = !eqMode && opt("dj_disco", false);
         wheel.setDisco(discoOn);
         if (!opt("dj_fx", true)) {
             en.setFlanger(false);
@@ -1023,6 +1046,10 @@ public class ScratchActivity extends Activity {
             }
         });
         card.addView(faders);
+        if (eqMode) {
+            // modo EQ: solo los faders
+            return card;
+        }
 
         // --- frenado / backspin / vinyl stop
         LinearLayout br = padRow();
@@ -1712,8 +1739,8 @@ public class ScratchActivity extends Activity {
 
     private void refresh() {
         Player p = Player.I;
-        String t = p.isLoading() ? Tr.t("CARGANDO…") : p.title();
-        nameView.setText(t + (p.isTruncated() ? Lucent.soft(Tr.t(" (RECORTADA)")) : ""));
+        // el nombre se ve siempre; que está cargando se dice debajo, en la línea de datos
+        nameView.setText(p.title() + (p.isTruncated() ? Lucent.soft(Tr.t(" (RECORTADA)")) : ""));
         StringBuilder meta = new StringBuilder();
         if (p.index() >= 0) {
             meta.append(p.index() + 1).append(" / ").append(p.count());
@@ -1725,16 +1752,21 @@ public class ScratchActivity extends Activity {
         } else {
             meta.append(Tr.t("SIN BIBLIOTECA · PULSA BIBLIOTECA"));
         }
-        metaView.setText(Lucent.soft(meta.toString()));
-        String an = p.isLoading() ? "" : GoTo.artistName();
+        metaView.setText((p.isLoading() ? Lucent.soft(Tr.t("CARGANDO…")) + "  ·  " : "") + Lucent.soft(meta.toString()));
+        String an = GoTo.artistName();
         artistView.setText(an);
         artistView.setVisibility(an.length() == 0 ? View.GONE : View.VISIBLE);
         if (infoCover != null) {
             android.net.Uri cu = p.currentUri();
             String ck = cu == null ? "" : cu.toString();
             if (!ck.equals(infoCoverKey)) {
+                boolean first = infoCoverKey == null || infoCoverKey.length() == 0;
                 infoCoverKey = ck;
                 CoverCache.into(this, infoCover, cu);
+                if (!first) {
+                    Motion.blink(infoCover);
+                    Motion.blink(nameView);
+                }
             }
         }
         boolean playing = p.isPlayingOrPending();

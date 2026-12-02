@@ -541,6 +541,8 @@ final class Player {
      * (lo que sigue de la lista o de la biblioteca). Al poner otra lista a sonar, tu cola se mantiene.
      */
     int prio;
+    /** La lista que se puso a sonar (en su orden), para rebarajar o reordenar el resto de la cola con el aleatorio. */
+    private List<Track> context;
     /** Canciones que la app ha puesto sola en la cola para que nunca se quede vacía (se rehacen al cambiar el aleatorio). */
     private final java.util.Set<Track> autoQueued =
             java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Track, Boolean>());
@@ -590,6 +592,40 @@ final class Player {
                 autoQueued.add(t);
             }
         }
+    }
+
+    /**
+     * Al cambiar el aleatorio con una lista sonando: el resto de la cola (no «Tu cola») se rehace con esa lista,
+     * barajada sin la que suena, o en su orden desde la que suena.
+     */
+    private void reorderContext() {
+        while (queue.size() > prio) {
+            queue.remove(queue.size() - 1);
+        }
+        autoQueued.clear();
+        int at = -1;
+        for (int k = 0; k < context.size(); k++) {
+            if (currentUri != null && context.get(k).uri.equals(currentUri)) {
+                at = k;
+                break;
+            }
+        }
+        ArrayList<Track> rest = new ArrayList<Track>();
+        java.util.Set<Track> mine = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Track, Boolean>());
+        mine.addAll(queue.subList(0, prio));
+        for (int k = 0; k < context.size(); k++) {
+            if ((shuffle ? k != at : k > at) && !mine.contains(context.get(k))) {
+                rest.add(context.get(k));
+            }
+        }
+        if (shuffle) {
+            java.util.Collections.shuffle(rest, rnd);
+        }
+        for (int k = 0; k < rest.size() && queue.size() < QUEUE_MAX; k++) {
+            queue.add(rest.get(k));
+        }
+        ensureQueue();
+        refillCache();
     }
 
     /** Quita lo que puso la app sola en la cola (lo que añadiste tú se queda) y vuelve a llenarla. */
@@ -1567,6 +1603,13 @@ final class Player {
         if (shuffle) {
             java.util.Collections.shuffle(rest, rnd);
         }
+        ArrayList<Track> ctx = new ArrayList<Track>();
+        for (int k = 0; k < idxs.size(); k++) {
+            int r = idxs.get(k);
+            if (r >= 0 && r < tracks.size()) {
+                ctx.add(tracks.get(r));
+            }
+        }
         // tu cola se queda delante; solo se cambia el resto
         while (queue.size() > prio) {
             queue.remove(queue.size() - 1);
@@ -1579,6 +1622,7 @@ final class Player {
             }
         }
         choose(idxs.get(pos));
+        context = ctx;
     }
 
     /** Índices de una lista navegable (Android Auto): ALL, FAV, REC o PL:nombre. */
@@ -1706,6 +1750,7 @@ final class Player {
         if (i < 0 || i >= tracks.size()) {
             return;
         }
+        context = null;
         pushHistory();
         if (shuffle && tracks.size() > 1) {
             buildOrder(i);
@@ -1767,7 +1812,11 @@ final class Player {
         if (on && tracks.size() > 1) {
             ensureOrder();
         }
-        refillAutoQueue();
+        if (context != null) {
+            reorderContext();
+        } else {
+            refillAutoQueue();
+        }
         prefs.edit().putBoolean("shuffle", on).apply();
         changed();
     }
@@ -2376,6 +2425,7 @@ final class Player {
     void clearQueue() {
         queue.clear();
         prio = 0;
+        context = null;
         autoQueued.clear();
         ensureQueue();
         changed();
@@ -2718,6 +2768,7 @@ final class Player {
         history.clear();
         queue.clear();
         prio = 0;
+        context = null;
         autoQueued.clear();
         libraryLabel = label;
         Library.save(app, label, tracks);

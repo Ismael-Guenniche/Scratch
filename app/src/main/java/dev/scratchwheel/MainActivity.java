@@ -113,6 +113,7 @@ public class MainActivity extends Activity {
     private int tabBeforeSearch = TAB_HOME;
     /** Se entró por la pestaña Biblioteca: atrás desde una lista vuelve a sus bloques. */
     private boolean libRoot;
+    private int shownTab = -1;
     private View lib;
     private TextView[] libCounts;
     private final Runnable searchLater = new Runnable() {
@@ -1136,6 +1137,7 @@ public class MainActivity extends Activity {
                     openFromLibrary(what);
                 }
             });
+            Motion.press(b);
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
             if (i % 2 == 0) {
                 bl.rightMargin = dp(5);
@@ -1345,6 +1347,15 @@ public class MainActivity extends Activity {
         lib.setVisibility(none || !isLib ? View.GONE : View.VISIBLE);
         if (isLib && !none) {
             bindLibrary();
+        }
+        if (tab != shownTab) {
+            // al cambiar de sección, lo nuevo entra con un fundido corto
+            shownTab = tab;
+            if (isLib) {
+                Motion.stagger((android.view.ViewGroup) ((android.view.ViewGroup) lib).getChildAt(0), 4);
+            } else if (!isHome) {
+                Motion.enter(list);
+            }
         }
         boolean showHeader = tab == TAB_LIST && !none;
         listHeader.setVisibility(showHeader ? View.VISIBLE : View.GONE);
