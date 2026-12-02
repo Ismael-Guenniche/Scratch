@@ -182,6 +182,16 @@ public final class CheckLists {
             }
             float[] pk = Waveform.peaks(sig, 44100, 10);
             ok(pk.length == 10 && pk[3] > 0.3f && pk[3] < 0.4f, "onda: pico de un seno de 12000/32768: " + pk[3]);
+            // nivelar volumen: seno de 1 kHz a -23 dBFS en estéreo ≈ -23 LUFS (EBU Tech 3341)
+            PcmData.Builder lb = new PcmData.Builder();
+            for (int i = 0; i < 48000 * 10; i++) {
+                short v = (short) Math.round(Math.pow(10, -23 / 20.0) * 32767 * Math.sin(2 * Math.PI * 1000 * i / 48000.0));
+                lb.append(v, v);
+            }
+            double[] lm = Loudness.measure(lb.build(48000));
+            ok(lm != null && Math.abs(lm[0] + 23) < 0.5, "sonoridad: seno de -23 dBFS = " + (lm == null ? "null" : lm[0]) + " LUFS");
+            ok(Loudness.gainDb(-7, 1.0) == -7 && Math.abs(Loudness.gainDb(-20, 0.5) - 5.02) < 0.01
+                    && Loudness.gainDb(-20, 0.95) == 0, "nivelar: baja las fuertes y sube las flojas solo hasta su pico");
             float[] sp = new float[24];
             Waveform.spectrum(sig, 44100, 20000, 44100, sp);
             int best = 0;

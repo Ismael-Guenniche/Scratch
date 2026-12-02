@@ -549,8 +549,8 @@ final class TrEn {
         M.put("Lista exportada: ", "Playlist exported: ");
         M.put("No se pudo exportar la lista", "Could not export the playlist");
         M.put("SONIDO", "SOUND");
-        M.put("Nivelar volumen (ReplayGain)", "Level volume (ReplayGain)");
-        M.put("Si el archivo trae ReplayGain, baja las canciones que suenan más fuerte para que todas se oigan parecido. Nunca sube el volumen.", "If the file has ReplayGain, loud songs are turned down so everything sounds similar. It never raises the volume.");
+        M.put("Nivelar volumen", "Level volume");
+        M.put("Mide cuánto suena cada canción y la sube o la baja entera para que todas se oigan igual de fuertes. No comprime: la dinámica no cambia, y las flojas solo se suben hasta donde no saturan.", "Measures how loud each song is and turns the whole song up or down so they all sound equally loud. No compression: dynamics stay the same, and quiet songs are only raised as far as they can go without clipping.");
         M.put("Fundido entre canciones", "Crossfade");
         M.put("NO", "OFF");
         M.put("Las últimas canciones se mezclan con la siguiente cuando suena sola (necesita la precarga activada). Al saltar a mano no hay fundido.", "The end of a song blends into the next one when it plays on its own (needs preload on). No fade when you skip by hand.");

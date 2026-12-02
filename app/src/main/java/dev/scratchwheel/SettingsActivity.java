@@ -422,9 +422,9 @@ public class SettingsActivity extends Activity {
 
         // SONIDO
         c = card(list, Tr.t("SONIDO"));
-        c.addView(switchRow(Tr.t("Nivelar volumen (ReplayGain)"),
-                Tr.t("Si el archivo trae ReplayGain, baja las canciones que suenan más fuerte para que todas se oigan parecido. Nunca sube el volumen."),
-                prefs.getBoolean("replaygain", false), true, new Toggle() {
+        c.addView(switchRow(Tr.t("Nivelar volumen"),
+                Tr.t("Mide cuánto suena cada canción y la sube o la baja entera para que todas se oigan igual de fuertes. No comprime: la dinámica no cambia, y las flojas solo se suben hasta donde no saturan."),
+                prefs.getBoolean("replaygain", true), true, new Toggle() {
                     @Override
                     public void on(boolean v) {
                         prefs.edit().putBoolean("replaygain", v).apply();
@@ -874,7 +874,7 @@ public class SettingsActivity extends Activity {
         refreshIcons();
 
         TextView about = new TextView(this);
-        about.setText("SCRATCH 0.85");
+        about.setText("SCRATCH 0.86");
         about.setTextSize(11);
         about.setTextColor(th.ink2);
         about.setTypeface(th.regular);

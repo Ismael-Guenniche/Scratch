@@ -312,7 +312,7 @@ final class TrJa {
         M.put("Hold CUT to chop the sound and REVERSE to hear the song backwards.", "CUTをおすとおとがきれて、REVERSEでぎゃくさいせいします。");
         M.put("How much audio one turn covers: slow = more precise, fast = more distance.", "いっかいてんでうごくおんせいのながさ：おそい＝せいかく、はやい＝とおくまで。");
         M.put("IMPORT .LRC", ".LRCをとりこむ");
-        M.put("If the file has ReplayGain, loud songs are turned down so everything sounds similar. It never raises the volume.", "ReplayGainがあれば、おおきいきょくをさげておんりょうをそろえます。あげることはありません。");
+        M.put("Measures how loud each song is and turns the whole song up or down so they all sound equally loud. No compression: dynamics stay the same, and quiet songs are only raised as far as they can go without clipping.", "きょくごとのおおきさをはかって、きょくぜんたいをあげさげしておんりょうをそろえます。あっしゅくしないので、ダイナミクスはかわりません。");
         M.put("If you flick the wheel with the music stopped, it keeps spinning like a platter until it slows down.", "おんがくがとまっているときにほいーるをはじくと、れこーどのようにまわりつづけてゆっくりとまります。");
         M.put("Invalid WAV format", "WAVのけいしきがただしくありません");
         M.put("Invalid fmt header", "fmtへっだーがただしくありません");
@@ -414,7 +414,7 @@ final class TrJa {
         M.put(": does not look like a CSV or M3U playlist", ": CSV か M3U のりすとではないようです");
         M.put("Last time:", "さいご：");
         M.put("Latency compensation", "ちえんのほせい");
-        M.put("Level volume (ReplayGain)", "おんりょうをそろえる(ReplayGain)");
+        M.put("Level volume", "おんりょうをそろえる");
         M.put("Lyrics not found", "かしがみつかりません");
         M.put("MISSING ·", "たりない ·");
         M.put("MOVE", "いどう");

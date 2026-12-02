@@ -72,6 +72,46 @@ public final class WaveSeekView extends View {
         invalidate();
     }
 
+    private float[] bars = new float[0];
+    private float[] barsOf;
+
+    /**
+     * Alto (0..1) de cada una de las {@code n} barras. Antes era el pico de cada tramo y en los temas masterizados
+     * fuertes salía al máximo en todo el tema (plano menos el principio y el final). Ahora: nivel medio de cada
+     * barra en dB, estirado entre lo más flojo (percentil 5) y lo más fuerte del propio tema, con un recorrido de
+     * 6 a 24 dB (ni exagera temas sin cambios ni aplasta todo por un silencio largo).
+     */
+    static float[] shape(float[] peaks, int n) {
+        float[] out = new float[n];
+        if (peaks.length == 0) {
+            java.util.Arrays.fill(out, 0.06f);
+            return out;
+        }
+        float[] db = new float[n];
+        for (int i = 0; i < n; i++) {
+            int a = i * peaks.length / n;
+            int b = Math.max(a + 1, (i + 1) * peaks.length / n);
+            double sum = 0;
+            int cnt = 0;
+            for (int j = a; j < b && j < peaks.length; j++) {
+                sum += peaks[j];
+                cnt++;
+            }
+            double m = cnt > 0 ? sum / cnt : 0;
+            db[i] = (float) Math.max(-60, 20 * Math.log10(m + 1e-6));
+        }
+        float[] sorted = db.clone();
+        java.util.Arrays.sort(sorted);
+        float hi = sorted[n - 1];
+        float lo = sorted[(int) (n * 0.05f)];
+        lo = Math.max(hi - 24f, Math.min(lo, hi - 6f));
+        for (int i = 0; i < n; i++) {
+            float v = Math.max(0f, Math.min(1f, (db[i] - lo) / (hi - lo)));
+            out[i] = 0.06f + 0.94f * (float) Math.pow(v, 1.6);
+        }
+        return out;
+    }
+
     @Override
     protected void onDraw(Canvas c) {
         float w = getWidth() - getPaddingLeft() - getPaddingRight();
@@ -79,19 +119,13 @@ public final class WaveSeekView extends View {
         float cy = getPaddingTop() + h / 2f;
         float step = dp(5);
         int n = Math.max(1, (int) (w / step));
+        if (bars.length != n || barsOf != peaks) {
+            bars = shape(peaks, n);
+            barsOf = peaks;
+        }
         for (int i = 0; i < n; i++) {
             float x = getPaddingLeft() + (i + 0.5f) * (w / n);
-            float amp = 0.04f;
-            if (peaks.length > 0) {
-                int a = i * peaks.length / n;
-                int b = Math.max(a + 1, (i + 1) * peaks.length / n);
-                float m = 0;
-                for (int j = a; j < b && j < peaks.length; j++) {
-                    m = Math.max(m, peaks[j]);
-                }
-                amp = Math.max(0.04f, (float) Math.sqrt(m));
-            }
-            float half = amp * h / 2f;
+            float half = bars[i] * h / 2f;
             c.drawLine(x, cy - half, x, cy + half, (i + 0.5f) / n <= frac ? on : off);
         }
         float hx = getPaddingLeft() + frac * w;

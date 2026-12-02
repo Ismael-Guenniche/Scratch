@@ -496,6 +496,7 @@ final class Player {
                 boolean oom = false;
                 try {
                     pcm = AudioLoader.load(app, u, null, cancel);
+                    measureLoudness(u, pcm);
                 } catch (OutOfMemoryError e) {
                     oom = true;
                 } catch (Throwable ignored) {
@@ -786,6 +787,7 @@ final class Player {
                 PcmData pcm = null;
                 try {
                     pcm = AudioLoader.load(app, u);
+                    measureLoudness(u, pcm);
                 } catch (Throwable ignored) {
                 }
                 final PcmData fp = pcm;
@@ -846,6 +848,7 @@ final class Player {
         applyReplayGain(t.uri);
         analyzeBpm(t.uri, pcm);
         analyzeKey(t.uri, pcm);
+        analyzeLoudness(t.uri, pcm);
         savePos();
         updateSession();
         syncService();
@@ -857,21 +860,92 @@ final class Player {
         engine.setCrossfade(prefs == null ? 0 : Lucent.prefs(app).getInt("crossfade", 0));
     }
 
-    /** ReplayGain (si está activado en Ajustes): solo baja las pistas fuertes, nunca sube, para no saturar. */
+    /** Nivelar volumen (Ajustes → AUDIO, activado por defecto). */
+    boolean levelOn() {
+        return prefs != null && Lucent.prefs(app).getBoolean("replaygain", true);
+    }
+
+    /** Sonoridad medida de la pista ({LUFS, pico}) o null si aún no se ha medido. */
+    private double[] loudOf(Uri u) {
+        String c = app.getSharedPreferences("loud", 0).getString(u.toString(), null);
+        if (c == null) {
+            return null;
+        }
+        try {
+            String[] p = c.split("\\|");
+            return new double[] {Double.parseDouble(p[0]), Double.parseDouble(p[1])};
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Mide y guarda la sonoridad de una pista entera (desde un hilo de fondo; no hace nada si ya está). */
+    private void measureLoudness(Uri u, PcmData pcm) {
+        if (u == null || pcm == null || pcm.partial || app == null || loudOf(u) != null) {
+            return;
+        }
+        double[] m;
+        try {
+            m = Loudness.measure(pcm);
+        } catch (RuntimeException e) {
+            return;
+        }
+        if (m != null) {
+            app.getSharedPreferences("loud", 0).edit()
+                    .putString(u.toString(), String.format(java.util.Locale.US, "%.2f|%.4f", m[0], m[1])).apply();
+        }
+    }
+
+    /** La pista que suena se mide en segundo plano si no lo estaba, y al acabar se le aplica la ganancia. */
+    private void analyzeLoudness(final Uri u, final PcmData pcm) {
+        if (u == null || pcm == null || pcm.partial || !levelOn() || loudOf(u) != null) {
+            return;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
+                } catch (RuntimeException ignored) {
+                }
+                measureLoudness(u, pcm);
+                main.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (u.equals(currentUri)) {
+                            applyReplayGain(u);
+                        }
+                    }
+                });
+            }
+        }, "loud").start();
+    }
+
+    /**
+     * Nivelar volumen: una ganancia fija por canción para que todas suenen a la misma sonoridad (-14 LUFS). No
+     * comprime ni limita, así que no cambia la dinámica: las fuertes se bajan y las flojas solo se suben hasta
+     * donde su pico lo permite sin saturar. Sin medir aún, vale el ReplayGain del archivo (solo para bajar).
+     */
     void applyReplayGain(final Uri u) {
-        if (prefs == null || !Lucent.prefs(app).getBoolean("replaygain", false)) {
+        if (u == null || !levelOn()) {
             engine.setTrackGain(1f);
+            return;
+        }
+        double[] m = loudOf(u);
+        if (m != null) {
+            engine.setTrackGain((float) Math.pow(10, Loudness.gainDb(m[0], m[1]) / 20.0));
             return;
         }
         new Thread(new Runnable() {
             @Override
             public void run() {
                 double g = LyricsStore.gainDb(app, u);
-                final float lin = Double.isNaN(g) ? 1f : (float) Math.pow(10, Math.min(0, g) / 20.0);
+                // el ReplayGain apunta a -18 LUFS; el nivelado, a -14
+                final float lin = Double.isNaN(g) ? 1f : (float) Math.pow(10, Math.min(0, g + 4) / 20.0);
                 main.post(new Runnable() {
                     @Override
                     public void run() {
-                        if (u.equals(currentUri)) {
+                        if (u.equals(currentUri) && loudOf(u) == null) {
                             engine.setTrackGain(lin);
                         }
                     }
@@ -1197,6 +1271,7 @@ final class Player {
         truncated = pcm.truncated;
         analyzeBpm(currentUri, pcm);
         analyzeKey(currentUri, pcm);
+        analyzeLoudness(currentUri, pcm);
         changed();
         refillCache();
     }
@@ -1226,6 +1301,7 @@ final class Player {
         } else {
             analyzeBpm(currentUri, pcm);
             analyzeKey(currentUri, pcm);
+            analyzeLoudness(currentUri, pcm);
             truncated = pcm.truncated;
         }
         loadCoverAsync(gen);

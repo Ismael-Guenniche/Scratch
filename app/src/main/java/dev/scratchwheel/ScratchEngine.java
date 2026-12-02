@@ -96,6 +96,8 @@ public final class ScratchEngine {
     private double seek;
     private float volume = 1f;
     private float trackGain = 1f;
+    /** Ganancia de pista aplicada ahora (va hacia {@link #trackGain}); solo la toca el hilo de audio. */
+    private double tgNow = 1.0;
     /** Fundido cruzado entre canciones (segundos, 0 = apagado). */
     private double xfadeSecs;
     private boolean xActive;
@@ -1123,9 +1125,9 @@ public final class ScratchEngine {
         publish();
     }
 
-    /** Ganancia por pista (ReplayGain), aparte del volumen de fundidos y temporizador. */
+    /** Ganancia por pista (nivelar volumen: de -12 a +12 dB), aparte del volumen de fundidos y temporizador. */
     public synchronized void setTrackGain(float g) {
-        trackGain = Math.max(0.05f, Math.min(1f, g));
+        trackGain = Math.max(0.25f, Math.min(4f, g));
         publish();
     }
 
@@ -1443,6 +1445,7 @@ public final class ScratchEngine {
         final double popProb = 5.0 * dtOut;
         final double velGainAlpha = Math.min(1.0, dtOut / 0.0015);
         final double cutAlpha = Math.min(1.0, 1.0 / (0.002 * outRate));
+        final double tgAlpha = Math.min(1.0, 1.0 / (0.06 * outRate));
         for (int i = 0; i < n; i++) {
             double target;
             double alpha;
@@ -1673,7 +1676,14 @@ public final class ScratchEngine {
                 if (gv == 0 && velGain < 1e-5) {
                     velGain = 0;
                 }
-                double g = velGain * volume * trackGain * settleGain;
+                // la ganancia de la pista cambia en rampa (~60 ms), sin saltos aunque llegue a media canción
+                if (tgNow != trackGain) {
+                    tgNow += (trackGain - tgNow) * tgAlpha;
+                    if (Math.abs(trackGain - tgNow) < 1e-5) {
+                        tgNow = trackGain;
+                    }
+                }
+                double g = velGain * volume * tgNow * settleGain;
                 boolean gr = useGrains();
                 if (gr && !wasGrains) {
                     for (int k = 0; k < MAXG; k++) {

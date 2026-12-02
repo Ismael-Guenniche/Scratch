@@ -12,7 +12,7 @@ import java.io.IOException;
  * Android. Se lee y se escribe desde el hilo que decodifica, nunca desde el de audio.
  */
 public final class WaveCache {
-    private static final int MAGIC = 0x57415631; // "WAV1"
+    private static final int MAGIC = 0x57415632; // "WAV2" (nivel RMS desde la 0.85; las de antes eran picos)
 
     private WaveCache() {
     }

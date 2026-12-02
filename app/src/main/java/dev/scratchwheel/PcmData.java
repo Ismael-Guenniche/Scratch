@@ -79,7 +79,7 @@ public final class PcmData {
         }
     }
 
-    /** Pico (0..1) de cada uno de los {@code n} tramos iguales de la pista (misma cuenta que {@code Waveform.peaks}). */
+    /** Nivel (0..1, RMS ×√2) de cada uno de los {@code n} tramos iguales de la pista (misma cuenta que {@code Waveform.peaks}). */
     public float[] computePeaks(int n) {
         float[] out = new float[n];
         if (frames <= 0 || n <= 0) {
@@ -88,14 +88,19 @@ public final class PcmData {
         for (int k = 0; k < n; k++) {
             int a = (int) ((long) k * frames / n);
             int b = Math.max(a + 1, (int) ((long) (k + 1) * frames / n));
-            int step = Math.max(1, (b - a) / 64);
-            int m = 0;
+            // nivel (RMS) del tramo, no el pico: en temas masterizados fuerte el pico está al máximo en casi todo
+            // el tema y la onda salía plana. ×√2 para que un seno marque su pico.
+            int step = Math.max(1, (b - a) / 1024);
+            double sum = 0;
+            int cnt = 0;
             for (int i = a; i < b && i < frames; i += step) {
-                int l = Math.abs(sample(2 * i));
-                int r = Math.abs(sample(2 * i + 1));
-                m = Math.max(m, Math.max(l, r));
+                double l = sample(2 * i);
+                double r = sample(2 * i + 1);
+                sum += (l * l + r * r) * 0.5;
+                cnt++;
             }
-            out[k] = Math.min(1f, m / 32768f);
+            double rms = cnt > 0 ? Math.sqrt(sum / cnt) * Math.sqrt(2) : 0;
+            out[k] = (float) Math.min(1.0, rms / 32768.0);
         }
         return out;
     }
