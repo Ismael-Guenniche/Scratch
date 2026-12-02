@@ -103,6 +103,7 @@ public class QueueActivity extends Activity {
         head.setOrientation(LinearLayout.HORIZONTAL);
         TextView l2 = text(19, th.ink, th.semi);
         l2.setText(Lucent.soft(Tr.t("A CONTINUACIÓN")));
+        l2.setVisibility(View.INVISIBLE);
         head.addView(l2, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         Button clear = new Button(this);
         clear.setText(Tr.t("VACIAR"));
@@ -150,75 +151,118 @@ public class QueueActivity extends Activity {
         adapter = new BaseAdapter() {
             @Override
             public int getCount() {
-                return Player.I.queue.size();
+                return rowCount();
             }
 
             @Override
-            public Object getItem(int pos) {
-                return Player.I.queue.get(pos);
+            public Object getItem(int row) {
+                return row;
             }
 
             @Override
-            public long getItemId(int pos) {
-                return pos;
+            public long getItemId(int row) {
+                return row;
             }
 
             @Override
-            public View getView(int pos, View convert, ViewGroup parent) {
-                LinearLayout row;
+            public int getViewTypeCount() {
+                return 2;
+            }
+
+            @Override
+            public int getItemViewType(int row) {
+                return queuePos(row) < 0 ? 1 : 0;
+            }
+
+            @Override
+            public boolean isEnabled(int row) {
+                return queuePos(row) >= 0;
+            }
+
+            @Override
+            public View getView(int row, View convert, ViewGroup parent) {
+                int pos = queuePos(row);
+                if (pos < 0) {
+                    // cabecera de bloque: «Tu cola» o «Después»
+                    TextView h = convert instanceof TextView ? (TextView) convert : text(15, th.ink, th.semi);
+                    boolean mine = pos == HEAD_MINE;
+                    h.setText(mine ? Tr.t("Tu cola") : Tr.t("Después"));
+                    h.setTextColor(mine ? th.accent : th.ink2);
+                    h.setPadding(0, dp(row == 0 ? 6 : 18), 0, dp(6));
+                    return h;
+                }
+                LinearLayout r;
                 if (convert instanceof LinearLayout && ((LinearLayout) convert).getChildCount() == 2) {
-                    row = (LinearLayout) convert;
+                    r = (LinearLayout) convert;
                 } else {
-                    row = new LinearLayout(QueueActivity.this);
-                    row.setOrientation(LinearLayout.HORIZONTAL);
-                    row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                    row.setPadding(0, dp(6), 0, dp(6));
-                    row.addView(CoverCache.view(QueueActivity.this, 8), new LinearLayout.LayoutParams(dp(44), dp(44)));
+                    r = new LinearLayout(QueueActivity.this);
+                    r.setOrientation(LinearLayout.HORIZONTAL);
+                    r.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                    r.setPadding(0, dp(6), 0, dp(6));
+                    r.addView(CoverCache.view(QueueActivity.this, 8), new LinearLayout.LayoutParams(dp(44), dp(44)));
                     TextView tv = text(14, th.ink, th.regular);
                     tv.setPadding(dp(12), 0, 0, 0);
                     tv.setSingleLine(true);
                     tv.setEllipsize(TextUtils.TruncateAt.END);
-                    row.addView(tv, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                    r.addView(tv, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
                 }
                 Player.Track tr = Player.I.queue.get(pos);
-                CoverCache.into(QueueActivity.this, (android.widget.ImageView) row.getChildAt(0), tr.uri);
-                TextView t = (TextView) row.getChildAt(1);
+                CoverCache.into(QueueActivity.this, (android.widget.ImageView) r.getChildAt(0), tr.uri);
+                TextView t = (TextView) r.getChildAt(1);
                 SpannableString sp = new SpannableString((pos + 1) + "   " + tr.display());
                 int n = String.valueOf(pos + 1).length();
-                sp.setSpan(new ForegroundColorSpan(th.ink2), 0, n, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sp.setSpan(new ForegroundColorSpan(pos < Player.I.prio ? th.accent : th.ink2), 0, n,
+                        Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
                 t.setText(sp);
-                return row;
+                return r;
             }
         };
         list.setAdapter(adapter);
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
-            public void onItemClick(AdapterView<?> parent, View view, int pos, long id) {
-                Player.I.playQueueItem(pos);
-                finish();
+            public void onItemClick(AdapterView<?> parent, View view, int row, long id) {
+                int pos = queuePos(row);
+                if (pos >= 0) {
+                    Player.I.playQueueItem(pos);
+                    finish();
+                }
             }
         });
         list.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
             @Override
-            public boolean onItemLongClick(AdapterView<?> parent, final View view, final int pos, long id) {
-                DotMenu.show(QueueActivity.this, th, view, new String[] {Tr.t("AÑADIR A LISTA…"), Tr.t("QUITAR DE LA COLA")},
-                        new DotMenu.Picked() {
-                            @Override
-                            public void onPick(int which) {
-                                if (which == 0) {
-                                    final java.util.List<String> one = new java.util.ArrayList<String>();
-                                    one.add(Player.I.queue.get(pos).uri.toString());
-                                    view.post(new Runnable() {
-                                        @Override
-                                        public void run() {
-                                            PlaylistUi.pick(QueueActivity.this, th, view, one, null);
-                                        }
-                                    });
-                                } else {
-                                    Player.I.removeFromQueue(pos);
-                                }
+            public boolean onItemLongClick(AdapterView<?> parent, final View view, int row, long id) {
+                final int pos = queuePos(row);
+                if (pos < 0) {
+                    return false;
+                }
+                final boolean mine = pos < Player.I.prio;
+                String[] opts = mine
+                        ? new String[] {Tr.t("AÑADIR A LISTA…"), Tr.t("QUITAR DE TU COLA")}
+                        : new String[] {Tr.t("AÑADIR A TU COLA"), Tr.t("AÑADIR A LISTA…"), Tr.t("QUITAR DE LA COLA")};
+                DotMenu.show(QueueActivity.this, th, view, opts, new DotMenu.Picked() {
+                    @Override
+                    public void onPick(int which) {
+                        if (!mine) {
+                            if (which == 0) {
+                                Player.I.promoteInQueue(pos);
+                                return;
                             }
-                        });
+                            which--;
+                        }
+                        if (which == 0) {
+                            final java.util.List<String> one = new java.util.ArrayList<String>();
+                            one.add(Player.I.queue.get(pos).uri.toString());
+                            view.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    PlaylistUi.pick(QueueActivity.this, th, view, one, null);
+                                }
+                            });
+                        } else {
+                            Player.I.removeFromQueue(pos);
+                        }
+                    }
+                });
                 return true;
             }
         });
@@ -230,6 +274,33 @@ public class QueueActivity extends Activity {
         panel.addView(hint);
         root.addView(panel, plp);
         return root;
+    }
+
+    private static final int HEAD_MINE = -1;
+    private static final int HEAD_REST = -2;
+
+    /** Filas: [«Tu cola», tus canciones] [«Después», el resto]; cada cabecera solo si su bloque tiene algo. */
+    private int rowCount() {
+        Player p = Player.I;
+        int prio = Math.min(p.prio, p.queue.size());
+        int rest = p.queue.size() - prio;
+        return (prio > 0 ? prio + 1 : 0) + (rest > 0 ? rest + 1 : 0);
+    }
+
+    /** Posición en la cola de una fila, o HEAD_MINE / HEAD_REST si es una cabecera. */
+    private int queuePos(int row) {
+        Player p = Player.I;
+        int prio = Math.min(p.prio, p.queue.size());
+        if (prio > 0) {
+            if (row == 0) {
+                return HEAD_MINE;
+            }
+            if (row <= prio) {
+                return row - 1;
+            }
+            row -= prio + 1;
+        }
+        return row == 0 ? HEAD_REST : prio + row - 1;
     }
 
     private void refresh() {

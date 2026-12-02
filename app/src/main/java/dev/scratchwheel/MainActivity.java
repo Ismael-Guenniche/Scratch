@@ -1820,7 +1820,7 @@ public class MainActivity extends Activity {
         acts.add(A_NEXT);
         labs.add(Tr.t("REPRODUCIR A CONTINUACIÓN"));
         acts.add(A_QUEUE);
-        labs.add(Tr.t("AÑADIR A LA COLA"));
+        labs.add(Tr.t("AÑADIR A TU COLA"));
         acts.add(A_ADD);
         labs.add(Tr.t("AÑADIR A LISTA…"));
         if (inList) {

@@ -245,6 +245,11 @@ final class TrEn {
         M.put("ESTADISTICAS", "STATS");
         M.put("REPRODUCIR A CONTINUACIÓN", "PLAY NEXT");
         M.put("AÑADIR A LA COLA", "ADD TO QUEUE");
+        M.put("AÑADIR A TU COLA", "ADD TO YOUR QUEUE");
+        M.put("QUITAR DE TU COLA", "REMOVE FROM YOUR QUEUE");
+        M.put("Tu cola", "Your queue");
+        M.put("Después", "Up next");
+        M.put("Añadida a tu cola (", "Added to your queue (");
         M.put("AÑADIR A LISTA…", "ADD TO PLAYLIST…");
         M.put("QUITAR DE ESTA LISTA", "REMOVE FROM THIS PLAYLIST");
         M.put("QUITAR DE FAVORITAS", "REMOVE FROM FAVORITES");

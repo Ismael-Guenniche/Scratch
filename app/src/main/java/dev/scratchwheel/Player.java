@@ -535,6 +535,12 @@ final class Player {
     /** Máximo de canciones en la cola; al añadir con la cola llena se descarta la última. */
     static final int QUEUE_MAX = 1000;
     final List<Track> queue = new ArrayList<Track>();
+    /**
+     * «Tu cola» (la prioritaria): las primeras {@code prio} canciones de {@link #queue} son las que has añadido tú.
+     * Cada una nueva va al final de ese bloque y todo el bloque suena (y se precarga) antes que el resto de la cola
+     * (lo que sigue de la lista o de la biblioteca). Al poner otra lista a sonar, tu cola se mantiene.
+     */
+    int prio;
     /** Canciones que la app ha puesto sola en la cola para que nunca se quede vacía (se rehacen al cambiar el aleatorio). */
     private final java.util.Set<Track> autoQueued =
             java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Track, Boolean>());
@@ -588,7 +594,7 @@ final class Player {
 
     /** Quita lo que puso la app sola en la cola (lo que añadiste tú se queda) y vuelve a llenarla. */
     private void refillAutoQueue() {
-        for (int k = queue.size() - 1; k >= 0; k--) {
+        for (int k = queue.size() - 1; k >= prio; k--) {
             if (autoQueued.contains(queue.get(k))) {
                 queue.remove(k);
             }
@@ -829,6 +835,9 @@ final class Player {
         pushHistory();
         if (!queue.isEmpty() && queue.get(0).uri.equals(t.uri)) {
             queue.remove(0);
+            if (prio > 0) {
+                prio--;
+            }
         }
         int idx = indexOf(t.uri);
         if (shuffle && idx >= 0 && order != null) {
@@ -1459,6 +1468,9 @@ final class Player {
     private void goNext(boolean manual) {
         if (!queue.isEmpty()) {
             Track q = queue.remove(0);
+            if (prio > 0) {
+                prio--;
+            }
             pushHistory();
             load(q.uri, q.display(), indexOf(q.uri), true, 0);
             return;
@@ -1524,6 +1536,7 @@ final class Player {
             // La canción de la que se vuelve atrás pasa a ser la siguiente: A → B → (atrás) A → (siguiente) B.
             if (index >= 0 && index < n && index != i) {
                 queue.add(0, tracks.get(index));
+                prio++;
             }
             if (shuffle) {
                 ensureOrder();
@@ -1554,9 +1567,12 @@ final class Player {
         if (shuffle) {
             java.util.Collections.shuffle(rest, rnd);
         }
-        queue.clear();
+        // tu cola se queda delante; solo se cambia el resto
+        while (queue.size() > prio) {
+            queue.remove(queue.size() - 1);
+        }
         autoQueued.clear();
-        for (int k = 0; k < rest.size() && k < QUEUE_MAX; k++) {
+        for (int k = 0; k < rest.size() && queue.size() < QUEUE_MAX; k++) {
             int r = rest.get(k);
             if (r >= 0 && r < tracks.size()) {
                 queue.add(tracks.get(r));
@@ -2295,46 +2311,75 @@ final class Player {
         changed();
     }
 
+    /**
+     * Añade a «Tu cola»: al final de tu cola (o al principio con {@code atFront}, «Reproducir a continuación»).
+     * Suena antes que el resto de la cola; si la canción ya estaba en el resto, se quita de ahí.
+     */
     void addToQueue(int libIdx, boolean atFront) {
         if (libIdx < 0 || libIdx >= tracks.size()) {
             return;
         }
+        Track t = tracks.get(libIdx);
+        for (int k = queue.size() - 1; k >= prio; k--) {
+            if (queue.get(k) == t) {
+                queue.remove(k);
+            }
+        }
+        autoQueued.remove(t);
         // Cola llena (p. ej. tras reproducir una lista larga): en vez de rechazar, se cae la última para hacer sitio.
         while (queue.size() >= QUEUE_MAX) {
             queue.remove(queue.size() - 1);
+            prio = Math.min(prio, queue.size());
         }
-        Track t = tracks.get(libIdx);
-        autoQueued.remove(t);
         if (atFront) {
             queue.add(0, t);
+            prio++;
             toast(Tr.t("Suena a continuación"));
         } else {
-            // lo que añades tú va antes de lo que la app puso sola para no dejar la cola vacía
-            int at = queue.size();
-            for (int k = 0; k < queue.size(); k++) {
-                if (autoQueued.contains(queue.get(k))) {
-                    at = k;
-                    break;
-                }
-            }
-            queue.add(at, t);
-            toast(Tr.t("Añadida a la cola (") + (at + 1) + ")");
+            queue.add(prio, t);
+            prio++;
+            toast(Tr.t("Añadida a tu cola (") + prio + ")");
         }
+        queueChanged();
+    }
+
+    /** Pasa una canción del resto de la cola al final de «Tu cola». */
+    void promoteInQueue(int pos) {
+        if (pos < prio || pos >= queue.size()) {
+            return;
+        }
+        Track t = queue.remove(pos);
+        autoQueued.remove(t);
+        queue.add(prio, t);
+        prio++;
+        toast(Tr.t("Añadida a tu cola (") + prio + ")");
+        queueChanged();
+    }
+
+    /** Tras tocar la cola: se rellena si hace falta y se precarga lo que ahora va primero. */
+    private void queueChanged() {
+        ensureQueue();
         changed();
+        refillCache();
     }
 
     void removeFromQueue(int pos) {
         if (pos >= 0 && pos < queue.size()) {
             queue.remove(pos);
-            changed();
+            if (pos < prio) {
+                prio--;
+            }
+            queueChanged();
         }
     }
 
     void clearQueue() {
         queue.clear();
+        prio = 0;
         autoQueued.clear();
         ensureQueue();
         changed();
+        refillCache();
     }
 
     void playQueueItem(int pos) {
@@ -2342,6 +2387,9 @@ final class Player {
             return;
         }
         Track q = queue.remove(pos);
+        if (pos < prio) {
+            prio--;
+        }
         pushHistory();
         load(q.uri, q.display(), indexOf(q.uri), true, 0);
     }
@@ -2669,6 +2717,7 @@ final class Player {
         order = null;
         history.clear();
         queue.clear();
+        prio = 0;
         autoQueued.clear();
         libraryLabel = label;
         Library.save(app, label, tracks);
