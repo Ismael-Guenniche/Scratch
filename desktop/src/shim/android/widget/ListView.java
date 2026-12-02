@@ -222,6 +222,11 @@ public class ListView extends AbsListView {
         glide.glideTo(distance);
     }
 
+    /** Desplaza la lista {@code dy} px al momento (selección en masa que baja sola). */
+    public void scrollListBy(int dy) {
+        glide.glideTo(dy);
+    }
+
     public int pointToPosition(int x, int y) {
         for (int i = 0; i < mChildren.size(); i++) {
             View v = mChildren.get(i);

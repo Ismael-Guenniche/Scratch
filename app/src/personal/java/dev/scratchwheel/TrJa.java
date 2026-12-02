@@ -187,6 +187,12 @@ final class TrJa {
         M.put("Your queue", "あなたのきゅー");
         M.put("Up next", "このあと");
         M.put("Added to your queue (", "あなたのきゅーにいれました (");
+        M.put("To a playlist", "リストへ");
+        M.put("To your queue", "あなたのきゅーへ");
+        M.put("Remove from playlist", "リストからはずす");
+        M.put("selected", "せんたく");
+        M.put("removed from the playlist", "リストからはずしました");
+        M.put("added to your queue", "あなたのきゅーにいれました");
         M.put("Songs", "きょく");
         M.put("Favorites", "おきにいり");
         M.put("Recent", "さいきん");

@@ -2392,6 +2392,28 @@ final class Player {
         queueChanged();
     }
 
+    /** Varias canciones al final de «Tu cola», en orden (selección en masa). */
+    void addAllToQueue(List<Integer> idxs) {
+        int n = 0;
+        for (int libIdx : idxs) {
+            if (libIdx < 0 || libIdx >= tracks.size() || queue.size() >= QUEUE_MAX) {
+                continue;
+            }
+            Track t = tracks.get(libIdx);
+            for (int k = queue.size() - 1; k >= prio; k--) {
+                if (queue.get(k) == t) {
+                    queue.remove(k);
+                }
+            }
+            autoQueued.remove(t);
+            queue.add(prio, t);
+            prio++;
+            n++;
+        }
+        toast(n + Tr.t(" añadidas a tu cola"));
+        queueChanged();
+    }
+
     /** Pasa una canción del resto de la cola al final de «Tu cola». */
     void promoteInQueue(int pos) {
         if (pos < prio || pos >= queue.size()) {

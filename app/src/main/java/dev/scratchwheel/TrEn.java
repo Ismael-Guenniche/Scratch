@@ -478,6 +478,13 @@ final class TrEn {
         M.put("Listas", "Playlists");
         M.put("De Claude", "By Claude");
         M.put("Lista inteligente", "Smart playlist");
+        M.put("A una lista", "To a playlist");
+        M.put("A tu cola", "To your queue");
+        M.put("Quitar de la lista", "Remove from playlist");
+        M.put("seleccionada", "selected");
+        M.put("seleccionadas", "selected");
+        M.put("quitadas de la lista", "removed from the playlist");
+        M.put("añadidas a tu cola", "added to your queue");
         M.put("canciones", "songs");
         M.put("días con música", "days with music");
         M.put("ARTISTA Nº 1", "TOP ARTIST");

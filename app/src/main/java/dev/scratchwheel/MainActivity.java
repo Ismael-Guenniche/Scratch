@@ -17,6 +17,7 @@ import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -114,6 +115,40 @@ public class MainActivity extends Activity {
     /** Se entró por la pestaña Biblioteca: atrás desde una lista vuelve a sus bloques. */
     private boolean libRoot;
     private int shownTab = -1;
+
+    // ------------------------------------------------------------------ selección en masa
+    /** Seleccionando canciones (como en la galería: mantener pulsado y arrastrar). */
+    private boolean selecting;
+    private final java.util.LinkedHashSet<Integer> sel = new java.util.LinkedHashSet<Integer>();
+    private LinearLayout selBar;
+    private TextView selCount;
+    private TextView selRemove;
+    private boolean dragSel;
+    private int dragAnchor;
+    private boolean dragValue;
+    private java.util.Set<Integer> dragBase;
+    private float dragY;
+    private final Runnable autoScroll = new Runnable() {
+        @Override
+        public void run() {
+            if (!dragSel) {
+                return;
+            }
+            int edge = dp(72);
+            int h = list.getHeight() - list.getPaddingBottom();
+            int dy = 0;
+            if (dragY < edge) {
+                dy = -(int) ((edge - dragY) / 3) - 4;
+            } else if (dragY > h - edge) {
+                dy = (int) ((dragY - (h - edge)) / 3) + 4;
+            }
+            if (dy != 0) {
+                list.scrollListBy(dy);
+                dragTo(dragY);
+            }
+            ui.postDelayed(this, 16);
+        }
+    };
     private View lib;
     private TextView[] libCounts;
     private final Runnable searchLater = new Runnable() {
@@ -680,7 +715,7 @@ public class MainActivity extends Activity {
             @Override
             public View getView(int pos, View convert, ViewGroup parent) {
                 LinearLayout row;
-                if (convert instanceof LinearLayout && ((LinearLayout) convert).getChildCount() == 3
+                if (convert instanceof LinearLayout && ((LinearLayout) convert).getChildCount() == 4
                         && ((LinearLayout) convert).getChildAt(0) instanceof android.widget.ImageView) {
                     row = (LinearLayout) convert;
                 } else {
@@ -706,7 +741,13 @@ public class MainActivity extends Activity {
                     num.setPadding(dp(8), 0, 0, 0);
                     row.addView(num, new LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                    // ⋮: el menú de la canción (mantener pulsado ahora selecciona, como en la galería)
+                    DotIconView more = new DotIconView(MainActivity.this, th);
+                    more.set(DotIcons.MORE, th.ink2);
+                    more.setFocusable(false);
+                    row.addView(more, new LinearLayout.LayoutParams(dp(40), dp(40)));
                 }
+                DotIconView more = (DotIconView) row.getChildAt(3);
                 if (groupList() && pos < groups.size()) {
                     Groups.Group g = groups.get(pos);
                     Player.Track gt = Player.I.tracks.get(g.tracks.get(0));
@@ -726,10 +767,24 @@ public class MainActivity extends Activity {
                     gs.setText(sub);
                     gs.setVisibility(sub.length() == 0 ? View.GONE : View.VISIBLE);
                     ((TextView) row.getChildAt(2)).setText(String.valueOf(g.tracks.size()));
+                    more.setVisibility(View.GONE);
+                    row.setBackgroundColor(0);
                     return row;
                 }
-                ((TextView) row.getChildAt(2)).setText(String.valueOf(pos + 1));
-                int idx = shown.get(pos);
+                final int idx = shown.get(pos);
+                boolean on = selecting && sel.contains(idx);
+                TextView numV = (TextView) row.getChildAt(2);
+                numV.setText(selecting ? (on ? "✓" : "○") : String.valueOf(pos + 1));
+                numV.setTextColor(on ? th.accent : th.ink2);
+                numV.setTextSize(selecting ? 16 : 11);
+                row.setBackgroundColor(on ? Lucent.withAlpha(th.accent, 0.16f) : 0);
+                more.setVisibility(selecting ? View.GONE : View.VISIBLE);
+                more.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        showTrackMenu(v, idx);
+                    }
+                });
                 Player.Track t = Player.I.tracks.get(idx);
                 CoverCache.into(MainActivity.this, (android.widget.ImageView) row.getChildAt(0), t.uri);
                 LinearLayout tx = (LinearLayout) row.getChildAt(1);
@@ -771,6 +826,10 @@ public class MainActivity extends Activity {
                     }
                     return;
                 }
+                if (selecting) {
+                    toggleSel(shown.get(pos));
+                    return;
+                }
                 playAt(pos);
             }
         });
@@ -784,10 +843,18 @@ public class MainActivity extends Activity {
                     }
                     return true;
                 }
-                showTrackMenu(view, shown.get(pos));
+                startDragSelect(pos);
                 return true;
             }
         });
+        list.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                return dragTouch(e);
+            }
+        });
+        selBar = buildSelBar();
+        panel.addView(selBar);
         panel.addView(list, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -911,7 +978,7 @@ public class MainActivity extends Activity {
         beta.setVisibility(isHome ? View.VISIBLE : View.GONE);
         pageTitle.setVisibility(isHome ? View.GONE : View.VISIBLE);
         pageTitle.setText(searchOpen ? Tr.t("Buscar") : Tr.t("Biblioteca"));
-        chipsBar.setVisibility(isHome || searchOpen || tab == TAB_LIB ? View.GONE : View.VISIBLE);
+        chipsBar.setVisibility(isHome || searchOpen || tab == TAB_LIB || selecting ? View.GONE : View.VISIBLE);
         int sel = searchOpen ? 2 : (tab == TAB_HOME ? 0 : 1);
         for (int i = 0; i < 4; i++) {
             if (navIcon[i] != null) {
@@ -946,6 +1013,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (selecting) {
+            endSelect();
+            return;
+        }
         if (searchOpen) {
             toggleSearch();
         } else if ((tab == TAB_ARTIST || tab == TAB_ALBUM) && groupSel != null) {
@@ -1092,6 +1163,206 @@ public class MainActivity extends Activity {
         android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager)
                 getSystemService(INPUT_METHOD_SERVICE);
         imm.showSoftInput(search, 0);
+    }
+
+    private LinearLayout buildSelBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setVisibility(View.GONE);
+        bar.setPadding(dp(4), dp(2), dp(4), dp(10));
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        DotIconView close = new DotIconView(this, th);
+        close.set(DotIcons.CLOSE, th.ink);
+        close.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                endSelect();
+            }
+        });
+        top.addView(close, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        selCount = text("", 18, th.ink, th.semi);
+        selCount.setPadding(dp(8), 0, 0, 0);
+        top.addView(selCount, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView all = selChip(Tr.t("Todas"), false, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                boolean every = sel.size() == shown.size();
+                sel.clear();
+                if (!every) {
+                    sel.addAll(shown);
+                }
+                updateSel();
+            }
+        });
+        top.addView(all, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(40)));
+        bar.addView(top);
+        LinearLayout acts = new LinearLayout(this);
+        acts.setOrientation(LinearLayout.HORIZONTAL);
+        acts.setPadding(0, dp(8), 0, 0);
+        final TextView toList = selChip("+ " + Tr.t("A una lista"), true, null);
+        toList.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (sel.isEmpty()) {
+                    return;
+                }
+                PlaylistUi.pick(MainActivity.this, th, toList, selUris(), new Runnable() {
+                    @Override
+                    public void run() {
+                        endSelect();
+                    }
+                });
+            }
+        });
+        acts.addView(toList, selLp());
+        TextView toQueue = selChip(Tr.t("A tu cola"), false, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (sel.isEmpty()) {
+                    return;
+                }
+                Player.I.addAllToQueue(new ArrayList<Integer>(sel));
+                endSelect();
+            }
+        });
+        acts.addView(toQueue, selLp());
+        selRemove = selChip(Tr.t("Quitar de la lista"), false, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (sel.isEmpty() || tab != TAB_LIST) {
+                    return;
+                }
+                for (String u : selUris()) {
+                    Playlists.I.remove(listSel, u);
+                }
+                android.widget.Toast.makeText(MainActivity.this, sel.size() + Tr.t(" quitadas de la lista"),
+                        android.widget.Toast.LENGTH_SHORT).show();
+                endSelect();
+            }
+        });
+        acts.addView(selRemove, selLp());
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(acts);
+        bar.addView(hs);
+        return bar;
+    }
+
+    private TextView selChip(String label, boolean accent, View.OnClickListener click) {
+        TextView t = th.chip(this, label, accent, 16);
+        if (click != null) {
+            t.setOnClickListener(click);
+        }
+        return t;
+    }
+
+    private LinearLayout.LayoutParams selLp() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44));
+        lp.rightMargin = dp(8);
+        return lp;
+    }
+
+    private List<String> selUris() {
+        List<String> out = new ArrayList<String>();
+        for (int i : sel) {
+            if (i >= 0 && i < Player.I.tracks.size()) {
+                out.add(Player.I.tracks.get(i).uri.toString());
+            }
+        }
+        return out;
+    }
+
+    private void startDragSelect(int pos) {
+        int idx = shown.get(pos);
+        if (!selecting) {
+            selecting = true;
+            sel.clear();
+        }
+        dragValue = !sel.contains(idx);
+        dragBase = new java.util.HashSet<Integer>(sel);
+        dragAnchor = pos;
+        dragSel = true;
+        list.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        applyRange(pos);
+        ui.removeCallbacks(autoScroll);
+        ui.post(autoScroll);
+    }
+
+    /** Mientras se arrastra, la lista no se desplaza con el dedo: selecciona (y baja sola cerca de los bordes). */
+    private boolean dragTouch(MotionEvent e) {
+        if (!dragSel) {
+            return false;
+        }
+        int a = e.getActionMasked();
+        if (a == MotionEvent.ACTION_MOVE) {
+            dragY = e.getY();
+            dragTo(dragY);
+            return true;
+        }
+        if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+            dragSel = false;
+            ui.removeCallbacks(autoScroll);
+            if (sel.isEmpty()) {
+                endSelect();
+            }
+            return false; // la lista recibe el soltar (no hace clic: el toque largo ya se usó)
+        }
+        return false;
+    }
+
+    private void dragTo(float y) {
+        int pos = list.pointToPosition(dp(40), (int) y);
+        if (pos == AdapterView.INVALID_POSITION) {
+            pos = y < 0 || y < dp(40) ? list.getFirstVisiblePosition() : list.getLastVisiblePosition();
+        }
+        if (pos >= 0 && pos < shown.size()) {
+            applyRange(pos);
+        }
+    }
+
+    /** Lo seleccionado antes del arrastre, más (o menos) todo lo que hay entre donde empezó y donde va el dedo. */
+    private void applyRange(int pos) {
+        sel.clear();
+        sel.addAll(dragBase);
+        int a = Math.min(dragAnchor, pos);
+        int b = Math.max(dragAnchor, pos);
+        for (int k = a; k <= b && k < shown.size(); k++) {
+            if (dragValue) {
+                sel.add(shown.get(k));
+            } else {
+                sel.remove(shown.get(k));
+            }
+        }
+        updateSel();
+    }
+
+    private void toggleSel(int idx) {
+        if (!sel.remove(idx)) {
+            sel.add(idx);
+        }
+        if (sel.isEmpty()) {
+            endSelect();
+        } else {
+            updateSel();
+        }
+    }
+
+    private void endSelect() {
+        selecting = false;
+        dragSel = false;
+        ui.removeCallbacks(autoScroll);
+        sel.clear();
+        updateSel();
+    }
+
+    private void updateSel() {
+        selBar.setVisibility(selecting ? View.VISIBLE : View.GONE);
+        selCount.setText(sel.size() + (sel.size() == 1 ? Tr.t(" seleccionada") : Tr.t(" seleccionadas")));
+        selRemove.setVisibility(tab == TAB_LIST ? View.VISIBLE : View.GONE);
+        updateChrome();
+        adapter.notifyDataSetChanged();
     }
 
     /** Biblioteca: 4 bloques grandes que llevan a Listas, Artistas, Canciones y Favoritas. */
@@ -1347,6 +1618,11 @@ public class MainActivity extends Activity {
         lib.setVisibility(none || !isLib ? View.GONE : View.VISIBLE);
         if (isLib && !none) {
             bindLibrary();
+        }
+        if (tab != shownTab && selecting) {
+            selecting = false;
+            sel.clear();
+            selBar.setVisibility(View.GONE);
         }
         if (tab != shownTab) {
             // al cambiar de sección, lo nuevo entra con un fundido corto
