@@ -57,6 +57,8 @@ public class MainActivity extends Activity {
     private static final int TAB_HOME = 7;
     private static final int TAB_ALBUM = 8;
     private static final int TAB_SMART = 9;
+    /** Biblioteca: los 4 bloques (Listas, Artistas, Canciones y Favoritas). */
+    private static final int TAB_LIB = 10;
     private int smartSel;
     /** Artista o álbum abierto en TAB_ARTIST / TAB_ALBUM (null = la lista de artistas o álbumes). */
     private String groupSel;
@@ -97,6 +99,8 @@ public class MainActivity extends Activity {
     private DotIconView searchBtn;
     /** Abrir una lista concreta al llegar (desde Listas de Claude). */
     static final String EXTRA_LIST = "open_list";
+    /** Qué abrir al volver al inicio (mismo código que los accesos del inicio: FAVS, LIST:…, SMART:k…). */
+    static final String EXTRA_OPEN = "open_what";
     private DotTextView logo;
     private TextView pageTitle;
     private TextView beta;
@@ -105,6 +109,12 @@ public class MainActivity extends Activity {
     private final DotIconView[] navIcon = new DotIconView[4];
     private final TextView[] navText = new TextView[4];
     private boolean searchOpen;
+    private LinearLayout searchBox;
+    private int tabBeforeSearch = TAB_HOME;
+    /** Se entró por la pestaña Biblioteca: atrás desde una lista vuelve a sus bloques. */
+    private boolean libRoot;
+    private View lib;
+    private TextView[] libCounts;
     private final Runnable searchLater = new Runnable() {
         @Override
         public void run() {
@@ -491,15 +501,46 @@ public class MainActivity extends Activity {
         panel.addView(status);
 
         search = new EditText(this);
-        search.setHint(Tr.t("BUSCAR CANCIÓN, ARTISTA, ÁLBUM O CARPETA"));
-        search.setVisibility(View.GONE);
-        search.setHintTextColor(th.dotOff);
+        search.setHint(Tr.t("Buscar canción, artista, álbum o carpeta"));
+        search.setHintTextColor(th.ink2);
         search.setTextColor(th.ink);
-        search.setTextSize(14);
+        search.setTextSize(16);
         search.setTypeface(th.regular);
         search.setSingleLine(true);
         search.setBackgroundColor(0);
-        search.setPadding(0, dp(12), 0, dp(8));
+        search.setPadding(dp(10), dp(14), dp(8), dp(14));
+        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        // Buscar: caja bien visible (borde de acento) con la lupa; el teclado no sale solo, se abre al tocarla
+        searchBox = new LinearLayout(this);
+        searchBox.setOrientation(LinearLayout.HORIZONTAL);
+        searchBox.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable sbg = new GradientDrawable();
+        sbg.setColor(th.glass);
+        sbg.setCornerRadius(dp(18));
+        sbg.setStroke(dp(2), th.accent);
+        searchBox.setBackground(sbg);
+        searchBox.setPadding(dp(14), 0, dp(6), 0);
+        searchBox.setVisibility(View.GONE);
+        DotIconView sIcon = new DotIconView(this, th);
+        sIcon.set(DotIcons.SEARCH, th.accent);
+        sIcon.setClickable(false);
+        searchBox.addView(sIcon, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        searchBox.addView(search, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        final DotIconView sClear = new DotIconView(this, th);
+        sClear.set(DotIcons.CLOSE, th.ink2);
+        sClear.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                search.setText("");
+            }
+        });
+        searchBox.addView(sClear, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        searchBox.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showKeyboard();
+            }
+        });
         search.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int st, int c, int af) {
@@ -516,7 +557,11 @@ public class MainActivity extends Activity {
             public void afterTextChanged(Editable s) {
             }
         });
-        panel.addView(search);
+        LinearLayout.LayoutParams sbl = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        sbl.topMargin = dp(6);
+        sbl.bottomMargin = dp(10);
+        panel.addView(searchBox, sbl);
 
         listHeader = new LinearLayout(this);
         listHeader.setOrientation(LinearLayout.VERTICAL);
@@ -602,6 +647,9 @@ public class MainActivity extends Activity {
             }
         });
         panel.addView(home, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        lib = buildLibrary();
+        panel.addView(lib, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         list = new ListView(this);
@@ -846,7 +894,9 @@ public class MainActivity extends Activity {
         if (searchOpen) {
             toggleSearch();
         }
-        tab = which == 0 ? TAB_HOME : (tab == TAB_HOME ? TAB_ALL : tab);
+        libRoot = which == 1;
+        tab = which == 0 ? TAB_HOME : TAB_LIB;
+        groupSel = null;
         refilter();
     }
 
@@ -860,7 +910,7 @@ public class MainActivity extends Activity {
         beta.setVisibility(isHome ? View.VISIBLE : View.GONE);
         pageTitle.setVisibility(isHome ? View.GONE : View.VISIBLE);
         pageTitle.setText(searchOpen ? Tr.t("Buscar") : Tr.t("Biblioteca"));
-        chipsBar.setVisibility(isHome || searchOpen ? View.GONE : View.VISIBLE);
+        chipsBar.setVisibility(isHome || searchOpen || tab == TAB_LIB ? View.GONE : View.VISIBLE);
         int sel = searchOpen ? 2 : (tab == TAB_HOME ? 0 : 1);
         for (int i = 0; i < 4; i++) {
             if (navIcon[i] != null) {
@@ -900,8 +950,12 @@ public class MainActivity extends Activity {
         } else if ((tab == TAB_ARTIST || tab == TAB_ALBUM) && groupSel != null) {
             groupSel = null;
             refilter();
+        } else if (tab != TAB_HOME && tab != TAB_LIB && libRoot) {
+            tab = TAB_LIB;
+            refilter();
         } else if (tab != TAB_HOME) {
             tab = TAB_HOME;
+            libRoot = false;
             refilter();
         } else {
             super.onBackPressed();
@@ -964,6 +1018,9 @@ public class MainActivity extends Activity {
                         }
                     }).button(Tr.t("CANCELAR"), Lucent.GLASS, null).show();
             return;
+        } else if (what.startsWith("SMART:")) {
+            tab = TAB_SMART;
+            smartSel = Integer.parseInt(what.substring(6));
         } else if (what.startsWith("LIST:")) {
             tab = TAB_LIST;
             listSel = what.substring(5);
@@ -1008,23 +1065,121 @@ public class MainActivity extends Activity {
 
     private void toggleSearch() {
         searchOpen = !searchOpen;
-        if (searchOpen && tab == TAB_HOME) {
-            tab = TAB_ALL;
-            refilter();
-        }
         android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager)
                 getSystemService(INPUT_METHOD_SERVICE);
         if (searchOpen) {
-            search.setVisibility(View.VISIBLE);
-            search.requestFocus();
-            imm.showSoftInput(search, 0);
+            // Buscar es también la lista de todas las canciones: no abre el teclado de golpe
+            tabBeforeSearch = tab;
+            tab = TAB_ALL;
+            searchBox.setVisibility(View.VISIBLE);
+            search.clearFocus();
+            refilter();
         } else {
             search.setText("");
-            search.setVisibility(View.GONE);
+            search.clearFocus();
+            searchBox.setVisibility(View.GONE);
             imm.hideSoftInputFromWindow(search.getWindowToken(), 0);
+            tab = tabBeforeSearch;
+            refilter();
         }
         searchBtn.set(searchOpen ? DotIcons.CLOSE : DotIcons.SEARCH, searchOpen ? th.accent : th.ink);
         updateChrome();
+    }
+
+    private void showKeyboard() {
+        search.requestFocus();
+        android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager)
+                getSystemService(INPUT_METHOD_SERVICE);
+        imm.showSoftInput(search, 0);
+    }
+
+    /** Biblioteca: 4 bloques grandes que llevan a Listas, Artistas, Canciones y Favoritas. */
+    private View buildLibrary() {
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(0, dp(8), 0, dp(190));
+        String[][] blocks = {
+            {Tr.t("Listas"), "LISTS", "QUEUE"}, {Tr.t("Artistas"), "ARTISTS", "ARTIST"},
+            {Tr.t("Canciones"), "SONGS", "DISC"}, {Tr.t("Favoritas"), "FAVS", "HEART"}};
+        libCounts = new TextView[blocks.length];
+        LinearLayout row = null;
+        for (int i = 0; i < blocks.length; i++) {
+            if (i % 2 == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(150));
+                rl.bottomMargin = dp(10);
+                col.addView(row, rl);
+            }
+            final String what = blocks[i][1];
+            LinearLayout b = new LinearLayout(this);
+            b.setOrientation(LinearLayout.VERTICAL);
+            b.setPadding(dp(18), dp(18), dp(18), dp(16));
+            b.setBackground(th.card(Lucent.R_CARD));
+            DotIconView ic = new DotIconView(this, th);
+            ic.set(libIcon(blocks[i][2]), th.accent);
+            ic.setClickable(false);
+            b.addView(ic, new LinearLayout.LayoutParams(dp(40), dp(40)));
+            View gap = new View(this);
+            b.addView(gap, new LinearLayout.LayoutParams(1, 0, 1f));
+            b.addView(text(blocks[i][0], 22, th.ink, th.semi));
+            TextView cnt = text("", 13, th.ink2, th.regular);
+            cnt.setPadding(0, dp(2), 0, 0);
+            b.addView(cnt);
+            libCounts[i] = cnt;
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openFromLibrary(what);
+                }
+            });
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+            if (i % 2 == 0) {
+                bl.rightMargin = dp(5);
+            } else {
+                bl.leftMargin = dp(5);
+            }
+            row.addView(b, bl);
+        }
+        sv.addView(col);
+        return sv;
+    }
+
+    private static String[] libIcon(String name) {
+        if (name.equals("QUEUE")) {
+            return DotIcons.QUEUE;
+        } else if (name.equals("ARTIST")) {
+            return DotIcons.ARTIST;
+        } else if (name.equals("HEART")) {
+            return DotIcons.HEART_FILLED;
+        }
+        return DotIcons.DISC;
+    }
+
+    private void openFromLibrary(String what) {
+        if (what.equals("LISTS")) {
+            startActivity(new Intent(this, ListsActivity.class));
+        } else if (what.equals("ARTISTS")) {
+            startActivity(new Intent(this, ArtistsActivity.class));
+        } else if (what.equals("SONGS")) {
+            MusicScreen.openSongs(this, SongsActivity.TAB_ALBUMS, null);
+        } else {
+            tab = TAB_FAVS;
+            refilter();
+        }
+    }
+
+    /** Números de los bloques de la biblioteca. */
+    private void bindLibrary() {
+        Player p = Player.I;
+        int lists = Playlists.I.names().size() + 1 + SmartLists.COUNT;
+        libCounts[0].setText(lists + Tr.t(" listas"));
+        libCounts[1].setText(groupsFor(false).size() + Tr.t(" artistas"));
+        libCounts[2].setText(p.tracks.size() + Tr.t(" canciones"));
+        libCounts[3].setText(p.favCount() + Tr.t(" canciones"));
     }
 
     // ------------------------------------------------------------------ lista
@@ -1070,8 +1225,8 @@ public class MainActivity extends Activity {
         }
         String q = sq == null ? "" : raw;
         shown.clear();
-        if (tab == TAB_HOME) {
-            // el inicio no usa la lista
+        if (tab == TAB_HOME || tab == TAB_LIB) {
+            // el inicio y la biblioteca no usan la lista
         } else if (tab == TAB_LIST) {
             for (String u : Playlists.I.uris(listSel)) {
                 Integer i = uriIndex.get(u);
@@ -1183,9 +1338,14 @@ public class MainActivity extends Activity {
         }
         boolean none = p.count() == 0 && !p.isScanning();
         boolean isHome = tab == TAB_HOME;
+        boolean isLib = tab == TAB_LIB;
         empty.setVisibility(none ? View.VISIBLE : View.GONE);
-        list.setVisibility(none || isHome ? View.GONE : View.VISIBLE);
+        list.setVisibility(none || isHome || isLib ? View.GONE : View.VISIBLE);
         home.setVisibility(none || !isHome ? View.GONE : View.VISIBLE);
+        lib.setVisibility(none || !isLib ? View.GONE : View.VISIBLE);
+        if (isLib && !none) {
+            bindLibrary();
+        }
         boolean showHeader = tab == TAB_LIST && !none;
         listHeader.setVisibility(showHeader ? View.VISIBLE : View.GONE);
         if (showHeader) {
@@ -1195,11 +1355,11 @@ public class MainActivity extends Activity {
             home.refresh();
         }
         if (none) {
-            search.setVisibility(View.GONE);
+            searchBox.setVisibility(View.GONE);
         }
         if (p.isScanning()) {
             status.setText(Tr.t("ESCANEANDO… ") + p.scanCount());
-        } else if (p.count() == 0 || isHome) {
+        } else if (p.count() == 0 || isHome || isLib) {
             status.setText("");
         } else if (groupList()) {
             status.setText(groups.size() + (tab == TAB_ALBUM ? Tr.t(" ÁLBUMES") : Tr.t(" ARTISTAS")));
@@ -1288,6 +1448,16 @@ public class MainActivity extends Activity {
     /** Una lista que piden abrir (Listas de Claude) o listas que llegan compartidas desde la app de Claude. */
     private void handleIncoming(Intent in) {
         if (in == null) {
+            return;
+        }
+        String o = in.getStringExtra(EXTRA_OPEN);
+        if (o != null) {
+            in.removeExtra(EXTRA_OPEN);
+            if (searchOpen) {
+                toggleSearch();
+            }
+            openFromHome(o);
+            refilter();
             return;
         }
         String l = in.getStringExtra(EXTRA_LIST);

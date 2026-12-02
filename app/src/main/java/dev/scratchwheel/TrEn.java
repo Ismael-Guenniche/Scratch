@@ -468,6 +468,11 @@ final class TrEn {
         M.put("Aún no has escuchado nada en este periodo. Vuelve cuando hayas puesto música.", "You have not listened to anything in this period yet. Come back after playing some music.");
         M.put("HAS ESCUCHADO", "YOU LISTENED TO");
         M.put("reproducciones ·", "plays ·");
+        M.put("Buscar canción, artista, álbum o carpeta", "Search song, artist, album or folder");
+        M.put("Crear lista", "New playlist");
+        M.put("Listas", "Playlists");
+        M.put("De Claude", "By Claude");
+        M.put("Lista inteligente", "Smart playlist");
         M.put("canciones", "songs");
         M.put("días con música", "days with music");
         M.put("ARTISTA Nº 1", "TOP ARTIST");

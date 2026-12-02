@@ -21,7 +21,7 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:screenOrientation="portrait"
-            android:windowSoftInputMode="adjustResize" />
+            android:windowSoftInputMode="stateHidden|adjustResize" />
         <!-- El enlace de vuelta del login de Spotify y SpotifyWebActivity solo están en el sabor personal
              (app/src/personal/AndroidManifest.xml): la versión de Google Play no tiene nada de Spotify. -->
 
@@ -169,6 +169,12 @@
         <!-- Artistas, un artista, un álbum y CANCIONES (álbumes, singles y todas) -->
         <activity
             android:name=".ClaudeListsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ListsActivity"
             android:exported="false"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />

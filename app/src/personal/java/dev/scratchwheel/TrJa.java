@@ -177,6 +177,11 @@ final class TrJa {
         M.put("Pause", "いちじていし");
         M.put("Next", "つぎ");
         M.put("Playback", "さいせい");
+        M.put("Search song, artist, album or folder", "きょく、アーティスト、アルバム、フォルダをさがす");
+        M.put("New playlist", "リストをつくる");
+        M.put("Playlists", "リスト");
+        M.put("By Claude", "Claudeのリスト");
+        M.put("Smart playlist", "スマートリスト");
         M.put("Songs", "きょく");
         M.put("Favorites", "おきにいり");
         M.put("Recent", "さいきん");
