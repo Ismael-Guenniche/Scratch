@@ -35,7 +35,7 @@ public abstract class MusicScreen extends Activity {
         th.apply(this);
         Player.I.init(this);
         data = load();
-        setContentView(build());
+        show();
     }
 
     @Override
@@ -43,6 +43,41 @@ public abstract class MusicScreen extends Activity {
         super.onResume();
         if (th.myStamp != Lucent.stamp) {
             recreate();
+            return;
+        }
+        if (mini != null) {
+            mini.start();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (mini != null) {
+            mini.stop();
+        }
+    }
+
+    MiniBar mini;
+
+    /** La pantalla con la barra de lo que suena siempre abajo. */
+    void show() {
+        boolean running = mini != null;
+        if (running) {
+            mini.stop();
+        }
+        LinearLayout frame = new LinearLayout(this);
+        frame.setOrientation(LinearLayout.VERTICAL);
+        Lucent.insets(frame, dp(14), dp(8), dp(14), dp(10));
+        frame.addView(build(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        mini = new MiniBar(this, th);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        bl.topMargin = dp(8);
+        frame.addView(mini.view, bl);
+        setContentView(frame);
+        if (running) {
+            mini.start();
         }
     }
 
@@ -52,7 +87,7 @@ public abstract class MusicScreen extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         data = load();
-        setContentView(build());
+        show();
     }
 
     abstract View build();
@@ -201,7 +236,6 @@ public abstract class MusicScreen extends Activity {
     LinearLayout root() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        Lucent.insets(root, dp(14), dp(8), dp(14), dp(10));
         return root;
     }
 

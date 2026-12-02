@@ -64,14 +64,13 @@ public class MainActivity extends Activity {
     private final ArrayList<Groups.Group> groups = new ArrayList<Groups.Group>();
     private String artistSel = "";
 
+    private MiniBar mini;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final List<Integer> shown = new ArrayList<Integer>();
     private Lucent th;
     private TextView status;
     private EditText search;
     private BaseAdapter adapter;
-    private android.widget.ImageView barCover;
-    private String barCoverKey = "";
     private LinearLayout listHeader;
     private DotIconView listShuffle;
     private android.widget.ImageView listCover;
@@ -87,10 +86,6 @@ public class MainActivity extends Activity {
     private LinearLayout chips;
     private LinearLayout empty;
     private ListView list;
-    private TextView barTitle;
-    private TextView barTime;
-    private DotIconView barPlay;
-    private LineView barLine;
 
     private int tab = TAB_HOME;
     private HomeView home;
@@ -119,52 +114,13 @@ public class MainActivity extends Activity {
     private String[] folderOf = new String[0];
     private int folderStamp = -1;
     private String chipKey = "";
-    private int lastSec = -1;
 
     private final Player.Listener listener = new Player.Listener() {
         @Override
         public void onChanged() {
             refilter();
-            refreshBar();
         }
     };
-
-    private final Runnable ticker = new Runnable() {
-        @Override
-        public void run() {
-            tickBar();
-            ui.postDelayed(this, Player.I.isPlayingOrPending() ? 120 : 1000);
-        }
-    };
-
-    /** Línea fina de progreso de la barra flotante. */
-    private static final class LineView extends View {
-        private final Paint back = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private float frac;
-
-        LineView(android.content.Context c, int backColor, int fillColor) {
-            super(c);
-            back.setColor(backColor);
-            fill.setColor(fillColor);
-        }
-
-        void set(float f) {
-            if (f != frac) {
-                frac = f;
-                invalidate();
-            }
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            float r = getHeight() / 2f;
-            c.drawRoundRect(0, 0, getWidth(), getHeight(), r, r, back);
-            if (frac > 0) {
-                c.drawRoundRect(0, 0, getWidth() * Math.min(1f, frac), getHeight(), r, r, fill);
-            }
-        }
-    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -424,15 +380,16 @@ public class MainActivity extends Activity {
         }
         Player.I.addListener(listener);
         refilter();
-        refreshBar();
-        ui.post(ticker);
+        mini.start();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         Player.I.removeListener(listener);
-        ui.removeCallbacks(ticker);
+        if (mini != null) {
+            mini.stop();
+        }
     }
 
     private int dp(float v) {
@@ -913,90 +870,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Barra flotante con la canción actual: tocarla abre la vista de scratch. */
+    /** Barra con la canción actual (la misma que en artistas, álbumes y canciones). */
     private View buildBar() {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Lucent.withAlpha(th.solid, 0.96f));
-        bg.setCornerRadius(dp(Lucent.R_L));
-        bg.setStroke(dp(1), th.glassLine);
-        bar.setBackground(bg);
-        bar.setElevation(dp(8));
-        bar.setPadding(dp(12), dp(8), dp(10), dp(12));
-        bar.setClickable(true);
-        bar.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, ScratchActivity.class));
-                overridePendingTransition(0, 0);
-            }
-        });
-
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        barCover = CoverCache.view(this, 16);
-        CoverCache.into(this, barCover, null);
-        LinearLayout.LayoutParams bcp = new LinearLayout.LayoutParams(dp(48), dp(48));
-        bcp.rightMargin = dp(12);
-        row.addView(barCover, bcp);
-        LinearLayout texts = new LinearLayout(this);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        barTitle = text("", 14, th.ink, th.semi);
-        barTitle.setSingleLine(true);
-        barTitle.setEllipsize(TextUtils.TruncateAt.END);
-        barTime = text("", 11, th.ink2, th.mono);
-        barTime.setSingleLine(true);
-        texts.addView(barTitle);
-        texts.addView(barTime);
-        row.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-        DotIconView prev = new DotIconView(this, th);
-        prev.set(DotIcons.PREV, th.ink);
-        prev.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Player.I.prev();
-            }
-        });
-        barPlay = new DotIconView(this, th).ghost(false);
-        barPlay.set(DotIcons.PLAY, th.accent);
-        barPlay.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Player.I.toggle();
-            }
-        });
-        DotIconView next = new DotIconView(this, th);
-        next.set(DotIcons.NEXT, th.ink);
-        next.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Player.I.next();
-            }
-        });
-        DotIconView queueBtn = new DotIconView(this, th);
-        queueBtn.set(DotIcons.QUEUE, th.ink2);
-        queueBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, QueueActivity.class));
-            }
-        });
-        row.addView(queueBtn, new LinearLayout.LayoutParams(dp(40), dp(44)));
-        row.addView(prev, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        row.addView(barPlay, new LinearLayout.LayoutParams(dp(52), dp(52)));
-        row.addView(next, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        bar.addView(row);
-
-        barLine = new LineView(this, th.ghost, th.accent);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(3));
-        lp.topMargin = dp(4);
-        lp.rightMargin = dp(8);
-        bar.addView(barLine, lp);
-        return bar;
+        mini = new MiniBar(this, th);
+        return mini.view;
     }
 
     /** Fondo redondeado para los botones de la cabecera de lista. */
@@ -1014,37 +891,6 @@ public class MainActivity extends Activity {
         lp.leftMargin = dp(4);
         lp.rightMargin = dp(4);
         return lp;
-    }
-
-    private void refreshBar() {
-        Player p = Player.I;
-        String t = p.isLoading() ? Tr.t("CARGANDO…") : p.title();
-        barTitle.setText(t.toUpperCase(Locale.ROOT));
-        barPlay.set(p.isPlayingOrPending() ? DotIcons.PAUSE : DotIcons.PLAY, th.accent);
-        Uri cu = p.currentUri();
-        String ck = cu == null ? "" : cu.toString();
-        if (!ck.equals(barCoverKey)) {
-            barCoverKey = ck;
-            CoverCache.into(this, barCover, cu);
-        }
-        lastSec = -1;
-        tickBar();
-    }
-
-    private void tickBar() {
-        ScratchEngine e = Player.I.engine;
-        double pos = e.getPositionSeconds();
-        double total = e.getDurationSeconds();
-        barLine.set(total > 0 ? (float) (pos / total) : 0f);
-        int sec = (int) pos;
-        if (sec != lastSec) {
-            lastSec = sec;
-            barTime.setText(fmt(sec) + " / " + fmt((int) total));
-        }
-    }
-
-    private static String fmt(int s) {
-        return String.format(Locale.US, "%02d:%02d", s / 60, s % 60);
     }
 
     @Override
@@ -1876,7 +1722,7 @@ public class MainActivity extends Activity {
                             @Override
                             public void run() {
                                 refilter();
-                                refreshBar();
+                                mini.refresh();
                             }
                         });
                         break;

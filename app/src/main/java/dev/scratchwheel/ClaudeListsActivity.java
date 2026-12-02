@@ -89,7 +89,7 @@ public class ClaudeListsActivity extends MusicScreen {
     protected void onResume() {
         super.onResume();
         if (names.size() != ClaudeLists.names(this).size()) {
-            setContentView(build());
+            show();
         }
     }
 }
