@@ -61,7 +61,11 @@ Primera pantalla (`HomeView`).
 - Ver [MODO-DJ.md](MODO-DJ.md) para el panel DJ.
 
 ## Cola (`QueueActivity`)
-Lo que suena y lo que viene después; quitar canciones de la cola.
+Lo que suena y lo que viene después.
+- Tocar una canción la reproduce ya.
+- **Mantener y arrastrar** la reordena dentro de su bloque (Tu cola o Después); la lista se desplaza sola cerca de los bordes.
+- **Deslizar** a izquierda o derecha la quita de la cola.
+- **Mantener sin mover** abre el menú (añadir a lista, a tu cola, quitar).
 
 ## Listas
 - Listas propias (`playlists.txt`): crear, añadir, quitar, borrar, **renombrar**.
