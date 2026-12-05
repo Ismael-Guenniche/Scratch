@@ -7,7 +7,10 @@ import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
@@ -16,12 +19,27 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
-/** Cola de reproducción: lo que suena ahora y lo que viene a continuación. */
+/**
+ * Cola de reproducción: lo que suena ahora y lo que viene a continuación.
+ * Gestos: tocar reproduce; mantener y arrastrar ordena (dentro de su bloque);
+ * deslizar a izquierda o derecha quita la canción; mantener sin mover abre el menú.
+ */
 public class QueueActivity extends Activity {
     private Lucent th;
     private TextView nowView;
     private TextView emptyView;
     private BaseAdapter adapter;
+
+    // gestos sobre la lista
+    private static final int G_NONE = 0, G_PENDING = 1, G_SWIPE = 2, G_HELD = 3, G_DRAG = 4, G_SCROLL = 5;
+    private int gesture = G_NONE;
+    private float downX, downY;
+    private int gPos = -1;        // posición en la cola de la fila tocada
+    private int dragPos = -1;    // posición actual de la canción que se arrastra
+    private float swipeDx;
+    private boolean suppressClick;
+    private int slop;
+    private Runnable held;
 
     private final Player.Listener listener = new Player.Listener() {
         @Override
@@ -145,7 +163,15 @@ public class QueueActivity extends Activity {
         emptyView.setPadding(0, dp(14), 0, 0);
         panel.addView(emptyView);
 
-        ListView list = new ListView(this);
+        final ListView list = new ListView(this);
+        slop = ViewConfiguration.get(this).getScaledTouchSlop();
+        list.setLongClickable(false);
+        list.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                return onGesture(list, e);
+            }
+        });
         list.setDivider(new android.graphics.drawable.ColorDrawable(th.ghost));
         list.setDividerHeight(1);
         adapter = new BaseAdapter() {
@@ -206,6 +232,11 @@ public class QueueActivity extends Activity {
                     tv.setEllipsize(TextUtils.TruncateAt.END);
                     r.addView(tv, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
                 }
+                // las filas se reciclan: se repone su estado de gesto (deslizar / arrastrar)
+                if (gesture != G_SWIPE || pos != gPos) {
+                    r.setTranslationX(0);
+                    r.setAlpha(gesture == G_DRAG && pos == dragPos ? 0.5f : 1f);
+                }
                 Player.Track tr = Player.I.queue.get(pos);
                 CoverCache.into(QueueActivity.this, (android.widget.ImageView) r.getChildAt(0), tr.uri);
                 TextView t = (TextView) r.getChildAt(1);
@@ -221,6 +252,9 @@ public class QueueActivity extends Activity {
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int row, long id) {
+                if (suppressClick) {
+                    return;
+                }
                 int pos = queuePos(row);
                 if (pos >= 0) {
                     Player.I.playQueueItem(pos);
@@ -228,48 +262,10 @@ public class QueueActivity extends Activity {
                 }
             }
         });
-        list.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
-            @Override
-            public boolean onItemLongClick(AdapterView<?> parent, final View view, int row, long id) {
-                final int pos = queuePos(row);
-                if (pos < 0) {
-                    return false;
-                }
-                final boolean mine = pos < Player.I.prio;
-                String[] opts = mine
-                        ? new String[] {Tr.t("AÑADIR A LISTA…"), Tr.t("QUITAR DE TU COLA")}
-                        : new String[] {Tr.t("AÑADIR A TU COLA"), Tr.t("AÑADIR A LISTA…"), Tr.t("QUITAR DE LA COLA")};
-                DotMenu.show(QueueActivity.this, th, view, opts, new DotMenu.Picked() {
-                    @Override
-                    public void onPick(int which) {
-                        if (!mine) {
-                            if (which == 0) {
-                                Player.I.promoteInQueue(pos);
-                                return;
-                            }
-                            which--;
-                        }
-                        if (which == 0) {
-                            final java.util.List<String> one = new java.util.ArrayList<String>();
-                            one.add(Player.I.queue.get(pos).uri.toString());
-                            view.post(new Runnable() {
-                                @Override
-                                public void run() {
-                                    PlaylistUi.pick(QueueActivity.this, th, view, one, null);
-                                }
-                            });
-                        } else {
-                            Player.I.removeFromQueue(pos);
-                        }
-                    }
-                });
-                return true;
-            }
-        });
         panel.addView(list, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         TextView hint = text(11, th.ink2, th.regular);
-        hint.setText(Tr.t("Toca para reproducir ya · mantén pulsado para más opciones"));
+        hint.setText(Tr.t("Toca para reproducir · mantén y arrastra para ordenar · desliza para quitar"));
         hint.setPadding(0, dp(8), 0, dp(4));
         panel.addView(hint);
         root.addView(panel, plp);
@@ -279,6 +275,231 @@ public class QueueActivity extends Activity {
 
     private static final int HEAD_MINE = -1;
     private static final int HEAD_REST = -2;
+
+    /**
+     * Un solo escuchador para toda la lista. Tocar sin mover deja pasar el toque (reproduce o desplaza);
+     * deslizar horizontal mueve la fila y al soltar la quita si se ha desplazado lo bastante;
+     * mantener pulsado sin mover abre el menú; mantener y arrastrar en vertical la reordena.
+     */
+    private boolean onGesture(final ListView list, MotionEvent e) {
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: {
+                gesture = G_NONE;
+                suppressClick = false;
+                downX = e.getX();
+                downY = e.getY();
+                int row = list.pointToPosition((int) downX, (int) downY);
+                gPos = row < 0 ? -1 : queuePos(row);
+                if (gPos < 0) {
+                    gesture = G_SCROLL; // cabeceras y espacio vacío solo desplazan
+                    return false;
+                }
+                gesture = G_PENDING;
+                held = new Runnable() {
+                    @Override
+                    public void run() {
+                        if (gesture == G_PENDING) {
+                            gesture = G_HELD;
+                            suppressClick = true;
+                            clearPressed(list);
+                            list.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                        }
+                    }
+                };
+                list.postDelayed(held, ViewConfiguration.getLongPressTimeout());
+                return false;
+            }
+            case MotionEvent.ACTION_MOVE: {
+                float dx = e.getX() - downX;
+                float dy = e.getY() - downY;
+                if (gesture == G_PENDING) {
+                    if (Math.abs(dx) <= slop && Math.abs(dy) <= slop) {
+                        return false;
+                    }
+                    cancelHeld(list);
+                    if (Math.abs(dx) > Math.abs(dy)) {
+                        gesture = G_SWIPE;
+                        suppressClick = true;
+                        clearPressed(list);
+                    } else {
+                        gesture = G_SCROLL;
+                        return false;
+                    }
+                }
+                if (gesture == G_HELD && Math.abs(dy) > slop) {
+                    gesture = G_DRAG;
+                    dragPos = gPos;
+                    clearPressed(list);
+                    refresh();
+                }
+                if (gesture == G_SWIPE) {
+                    swipeDx = dx;
+                    moveRow(list, gPos, dx);
+                    return true;
+                }
+                if (gesture == G_DRAG) {
+                    drag(list, e.getX(), e.getY());
+                    return true;
+                }
+                return false;
+            }
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: {
+                cancelHeld(list);
+                int was = gesture;
+                gesture = G_NONE;
+                if (was == G_SWIPE) {
+                    finishSwipe(list, gPos);
+                    return true;
+                }
+                if (was == G_DRAG) {
+                    dragPos = -1;
+                    refresh();
+                    return true;
+                }
+                if (was == G_HELD) {
+                    if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                        openMenu(viewAt(list, gPos), gPos);
+                    }
+                    return true;
+                }
+                return false;
+            }
+            default:
+                return false;
+        }
+    }
+
+    /** Fila de la lista (índice de adaptador) de una posición de la cola, o -1. */
+    private int rowFor(int pos) {
+        int n = rowCount();
+        for (int row = 0; row < n; row++) {
+            if (queuePos(row) == pos) {
+                return row;
+            }
+        }
+        return -1;
+    }
+
+    /** Vista visible de una posición de la cola, o null si no está en pantalla. */
+    private View viewAt(ListView list, int pos) {
+        int row = rowFor(pos);
+        int child = row - list.getFirstVisiblePosition();
+        if (row < 0 || child < 0 || child >= list.getChildCount()) {
+            return null;
+        }
+        return list.getChildAt(child);
+    }
+
+    private void cancelHeld(ListView list) {
+        if (held != null) {
+            list.removeCallbacks(held);
+        }
+    }
+
+    private void clearPressed(ListView list) {
+        list.setPressed(false);
+        for (int i = 0; i < list.getChildCount(); i++) {
+            list.getChildAt(i).setPressed(false);
+        }
+    }
+
+    private void moveRow(ListView list, int pos, float dx) {
+        View v = viewAt(list, pos);
+        if (v == null) {
+            return;
+        }
+        float frac = Math.min(1f, Math.abs(dx) / Math.max(1, list.getWidth()));
+        v.setTranslationX(dx);
+        v.setAlpha(1f - 0.7f * frac);
+    }
+
+    /** Al soltar: si se ha llevado más de un tercio del ancho, sale y se quita; si no, vuelve. */
+    private void finishSwipe(ListView list, final int pos) {
+        final View v = viewAt(list, pos);
+        float w = list.getWidth();
+        boolean gone = Math.abs(swipeDx) > w * 0.35f;
+        if (v == null) {
+            if (gone) {
+                Player.I.removeFromQueue(pos);
+            }
+            return;
+        }
+        if (gone) {
+            float to = swipeDx < 0 ? -w : w;
+            v.animate().translationX(to).alpha(0f).setDuration(160).withEndAction(new Runnable() {
+                @Override
+                public void run() {
+                    Player.I.removeFromQueue(pos);
+                }
+            }).start();
+        } else {
+            v.animate().translationX(0f).alpha(1f).setDuration(160).start();
+        }
+    }
+
+    /** Arrastre: la canción sigue al dedo dentro de su bloque; se desplaza sola cerca de los bordes. */
+    private void drag(ListView list, float x, float y) {
+        Player p = Player.I;
+        int h = list.getHeight();
+        int cx = (int) Math.max(0, Math.min(list.getWidth() - 1, x));
+        int cy = (int) Math.max(0, Math.min(h - 1, y));
+        int row = list.pointToPosition(cx, cy);
+        if (row >= 0) {
+            int target = queuePos(row);
+            if (target >= 0) {
+                int prio = Math.min(p.prio, p.queue.size());
+                boolean mine = dragPos < prio;
+                int lo = mine ? 0 : prio;
+                int hi = (mine ? prio : p.queue.size()) - 1;
+                target = Math.max(lo, Math.min(hi, target));
+                if (target != dragPos) {
+                    p.moveInQueue(dragPos, target);
+                    dragPos = target;
+                }
+            }
+        }
+        int edge = dp(64);
+        if (y < edge) {
+            list.scrollListBy(-dp(10));
+        } else if (y > h - edge) {
+            list.scrollListBy(dp(10));
+        }
+    }
+
+    private void openMenu(final View view, final int pos) {
+        if (view == null || pos < 0 || pos >= Player.I.queue.size()) {
+            return;
+        }
+        final boolean mine = pos < Player.I.prio;
+        String[] opts = mine
+                ? new String[] {Tr.t("AÑADIR A LISTA…"), Tr.t("QUITAR DE TU COLA")}
+                : new String[] {Tr.t("AÑADIR A TU COLA"), Tr.t("AÑADIR A LISTA…"), Tr.t("QUITAR DE LA COLA")};
+        DotMenu.show(QueueActivity.this, th, view, opts, new DotMenu.Picked() {
+            @Override
+            public void onPick(int which) {
+                if (!mine) {
+                    if (which == 0) {
+                        Player.I.promoteInQueue(pos);
+                        return;
+                    }
+                    which--;
+                }
+                if (which == 0) {
+                    final java.util.List<String> one = new java.util.ArrayList<String>();
+                    one.add(Player.I.queue.get(pos).uri.toString());
+                    view.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            PlaylistUi.pick(QueueActivity.this, th, view, one, null);
+                        }
+                    });
+                } else {
+                    Player.I.removeFromQueue(pos);
+                }
+            }
+        });
+    }
 
     /** Filas: [«Tu cola», tus canciones] [«Después», el resto]; cada cabecera solo si su bloque tiene algo. */
     private int rowCount() {
