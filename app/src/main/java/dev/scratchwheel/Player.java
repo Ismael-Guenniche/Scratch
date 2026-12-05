@@ -2444,6 +2444,19 @@ final class Player {
         }
     }
 
+    /** Mueve una canción dentro de su bloque («Tu cola» o «Después»); no cambia de bloque. */
+    void moveInQueue(int from, int to) {
+        if (from < 0 || from >= queue.size() || to < 0 || to >= queue.size() || from == to) {
+            return;
+        }
+        if ((from < prio) != (to < prio)) {
+            return;
+        }
+        Track t = queue.remove(from);
+        queue.add(to, t);
+        queueChanged();
+    }
+
     void clearQueue() {
         queue.clear();
         prio = 0;
