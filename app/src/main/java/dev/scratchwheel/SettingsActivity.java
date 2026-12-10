@@ -620,48 +620,56 @@ public class SettingsActivity extends Activity {
             c.addView(gnote);
         }
 
-        // LETRAS: descarga en bloque desde lrclib.net
-        c = card(list, Tr.t("LETRAS"));
-        c.addView(muted(Tr.t("Busca en lrclib.net la letra de todas las canciones que no tengan ninguna y la guarda en la app. Si no hay etiquetas, usa el nombre del archivo («Artista - Título»). Solo se envía título, artista, álbum y duración. Con muchas canciones tarda un rato: mejor con wifi.")));
-        lyricsStatus = muted("");
-        c.addView(lyricsStatus);
-        c.addView(actionRow(Tr.t("Letras de toda la biblioteca"),
-                LyricsBulk.running() ? Tr.t("PARAR") : Tr.t("DESCARGAR"), new Runnable() {
-                    @Override
-                    public void run() {
-                        if (LyricsBulk.running()) {
-                            LyricsBulk.stop();
-                            return;
-                        }
-                        if (Player.I.tracks.isEmpty()) {
-                            toastLong(Tr.t("No hay canciones en la biblioteca"));
-                            return;
-                        }
-                        final int nf = LyricsBulk.notFoundCount(SettingsActivity.this);
-                        DotDialog dd = new DotDialog(SettingsActivity.this, th).title(Tr.t("LETRAS"))
-                                .message(Player.I.tracks.size() + Tr.t(" canciones. Se saltan las que ya tienen letra")
-                                        + (nf > 0 ? Tr.t(" y las que no se encontraron la otra vez (") + nf + ")" : "") + ".");
-                        dd.button(Tr.t("CANCELAR"), Lucent.GLASS, null);
-                        if (nf > 0) {
-                            dd.button(Tr.t("REINTENTAR TODAS"), Lucent.GLASS, new Runnable() {
+        // LETRAS: descarga en bloque desde lrclib.net (solo versión personal)
+        if (Flavor.PERSONAL) {
+            c = card(list, Tr.t("LETRAS"));
+            c.addView(muted(Tr.t("Busca en lrclib.net la letra de cada canción de tu biblioteca y la guarda en la app, con tiempos si los tiene. Va de una en una, con pausas, reintenta si falla la conexión y se puede parar y seguir después. Lleva un registro y una lista de qué canción tiene letra y cuál no.")));
+            lyricsStatus = muted("");
+            c.addView(lyricsStatus);
+            c.addView(actionRow(Tr.t("Letras de toda la biblioteca"),
+                    LyricsBulk.running() ? Tr.t("PARAR") : Tr.t("DESCARGAR"), new Runnable() {
+                        @Override
+                        public void run() {
+                            if (LyricsBulk.running()) {
+                                LyricsBulk.stop();
+                                return;
+                            }
+                            if (Player.I.tracks.isEmpty()) {
+                                toastLong(Tr.t("No hay canciones en la biblioteca"));
+                                return;
+                            }
+                            DotDialog dd = new DotDialog(SettingsActivity.this, th).title(Tr.t("LETRAS"))
+                                    .message(Tr.t("Estado: ") + LyricsBulk.summary(SettingsActivity.this) + ".");
+                            dd.button(Tr.t("CANCELAR"), Lucent.GLASS, null);
+                            dd.button(Tr.t("SIN LETRA (REINTENTAR)"), Lucent.GLASS, new Runnable() {
                                 @Override
                                 public void run() {
                                     LyricsBulk.start(SettingsActivity.this, true);
                                     redo();
                                 }
                             });
+                            dd.button(Tr.t("DESCARGAR"), Lucent.ACCENT, new Runnable() {
+                                @Override
+                                public void run() {
+                                    LyricsBulk.start(SettingsActivity.this, false);
+                                    redo();
+                                }
+                            });
+                            dd.show();
                         }
-                        dd.button(Tr.t("DESCARGAR"), Lucent.ACCENT, new Runnable() {
-                            @Override
-                            public void run() {
-                                LyricsBulk.start(SettingsActivity.this, false);
-                                redo();
-                            }
-                        });
-                        dd.show();
-                    }
-                }));
-        lyricsTick();
+                    }));
+            c.addView(actionRow(Tr.t("Registro y lista de letras"), Tr.t("COMPARTIR"), new Runnable() {
+                @Override
+                public void run() {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("text/plain");
+                    i.putExtra(Intent.EXTRA_SUBJECT, "Scratch · letras");
+                    i.putExtra(Intent.EXTRA_TEXT, LyricsBulk.shareText(SettingsActivity.this));
+                    startActivity(Intent.createChooser(i, Tr.t("Compartir registro")));
+                }
+            }));
+            lyricsTick();
+        }
 
         // SCROBBLING
         c = card(list, Tr.t("SCROBBLING"));
@@ -874,7 +882,15 @@ public class SettingsActivity extends Activity {
         refreshIcons();
 
         TextView about = new TextView(this);
-        about.setText("SCRATCH 0.90");
+        String ver = "";
+        try {
+            ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {
+        }
+        if (ver == null) ver = "";
+        int dash = ver.indexOf('-');
+        if (dash > 0) ver = ver.substring(0, dash);
+        about.setText(("SCRATCH " + ver).trim());
         about.setTextSize(11);
         about.setTextColor(th.ink2);
         about.setTypeface(th.regular);
@@ -981,10 +997,10 @@ public class SettingsActivity extends Activity {
         }
         boolean run = LyricsBulk.running();
         if (run || LyricsBulk.total > 0) {
-            lyricsStatus.setText((run ? Tr.t("DESCARGANDO ") + LyricsBulk.done + " / " + LyricsBulk.total : Tr.t("ÚLTIMA DESCARGA"))
-                    + Tr.t(" · NUEVAS: ") + LyricsBulk.found + Tr.t(" · YA TENÍAN: ") + LyricsBulk.had
-                    + Tr.t(" · NO ENCONTRADAS: ") + LyricsBulk.missed
-                    + (LyricsBulk.errors > 0 ? Tr.t(" · SIN CONEXIÓN: ") + LyricsBulk.errors : ""));
+            lyricsStatus.setText((run ? Tr.t("DESCARGANDO ") + LyricsBulk.done + " / " + LyricsBulk.total
+                    : Tr.t("ÚLTIMA PASADA")) + Tr.t(" · nuevas ") + LyricsBulk.ok + Tr.t(" · ya tenían ")
+                    + LyricsBulk.embedded + Tr.t(" · sin letra ") + LyricsBulk.none + Tr.t(" · errores ")
+                    + LyricsBulk.errors + Tr.t(" · saltadas ") + LyricsBulk.skipped);
             lyricsStatus.setVisibility(View.VISIBLE);
         } else {
             lyricsStatus.setVisibility(View.GONE);

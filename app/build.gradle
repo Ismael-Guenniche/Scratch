@@ -4,14 +4,14 @@ plugins {
 
 android {
     namespace 'dev.scratchwheel'
-    compileSdk 36
+    compileSdk 37
 
     defaultConfig {
         applicationId 'dev.scratchwheel'
         minSdk 24
-        targetSdk 36
-        versionCode 91
-        versionName '0.91'
+        targetSdk 37
+        versionCode 92
+        versionName '0.92'
         manifestPlaceholders = [appLabel: 'Scratch']
     }
 

@@ -12,8 +12,8 @@ SEP=":"; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";";; esac
 rm -rf "$B"; mkdir -p "$B/cls" "$B/out" "$B/mp3"
 # Clases sin Android (el motor y lo que usan los tests) + sustituto de Tr.
 javac -nowarn -encoding UTF-8 -d "$B/cls" tools/stubs/dev/scratchwheel/Tr.java \
-  $S/{Loudness,Catalog,SmartSearch,PlaylistJson,Groups,SmartLists,Backup,KeyDetect,Automix,Id3Tags,Scrobble,BpmDetect,ShuffleOrder,DotFont,DemoTrack,PcmData,ScratchEngine,BufferTuner,WaveCache,SeekSpeed,Stats,WavParser,DotIcons,Playlists,SpotifyImport,TrackEdits,BigLayout,Waveform,LyricsReader,M3u,WavRecorder}.java
-javac -nowarn -encoding UTF-8 -cp "$B/cls" -d "$B/cls" tools/Check.java tools/CheckXfade.java tools/CheckLists.java tools/Bench*.java
+  $S/{Loudness,Catalog,SmartSearch,PlaylistJson,Groups,SmartLists,Backup,KeyDetect,Automix,Id3Tags,Scrobble,BpmDetect,ShuffleOrder,DotFont,DemoTrack,PcmData,ScratchEngine,BufferTuner,WaveCache,SeekSpeed,Stats,WavParser,DotIcons,Playlists,SpotifyImport,TrackEdits,BigLayout,Waveform,LyricsReader,LyricsPlan,M3u,WavRecorder}.java
+javac -nowarn -encoding UTF-8 -cp "$B/cls" -d "$B/cls" tools/Check.java tools/CheckXfade.java tools/CheckLists.java tools/CheckLyrics.java tools/Bench*.java
 MP3=""
 if command -v ffmpeg >/dev/null 2>&1; then
   ffmpeg -v error -y -i tools/test-mp3/test.mp3 -f s16le -ac 2 "$B/mp3/test.pcm"
@@ -25,6 +25,7 @@ java -cp "$B/cls" Check "$B/out" $MP3 | tail -1 | grep -q "TODO OK"
 java -cp "$B/cls" dev.scratchwheel.CheckXfade | tail -1
 java -cp "$B/cls" dev.scratchwheel.CheckLists | tail -1
 java -cp "$B/cls" dev.scratchwheel.CheckLists | tail -1 | grep -q "LISTAS OK"
+java -cp "$B/cls" dev.scratchwheel.CheckLyrics | tail -1 | grep -q "LETRAS OK"
 if [ "$1" = baseline ]; then
   java -cp "$B/cls" Bench baseline tools/bench-baseline.txt
 else
